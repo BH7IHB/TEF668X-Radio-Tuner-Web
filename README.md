@@ -1,0 +1,101 @@
+# TEF668X Radio Tuner Web Console
+
+TEF668X Radio Tuner 的网页上位机，用于通过串口控制 TEF668X 接收机，并在浏览器中播放、录制和分析 `TEF668X Audio` USB 声卡的音频。
+
+Web Console for the TEF668X Radio Tuner: serial control in Chrome/Edge, with audio playback, recording, spectrum analysis and digital-mode decoding in the browser.
+
+## 功能 / Features
+
+- Web Serial 串口控制：频率、模式（FM / AM / USB / LSB / NFM / SAM）、带宽、音量、AGC、去加重、校准 PPM、天线切换
+- 扫频与频点图，支持点击曲线或峰值直接调谐
+- 音频输出设备选择、播放、录音、MP3 导出
+- 音频频谱与瀑布图，支持 FT8/WSPR 时隙标记和解码结果叠加
+- 解码模式：
+  - CW
+  - RTTY
+  - PSK31
+  - NAVTEX / SITOR-B（消息解析和警报提醒）
+  - WSPR（多信号解码）
+  - FT8
+  - APRS 1200 baud AFSK（地图 / 站点列表 / 天气 / 消息 / 轨迹回放）
+  - SSTV（VIS 自动识别 / 手动模式）
+  - WEFAX（自动倾斜校正 / 定时接收）
+- FT8 / WSPR 本机通联地图（高德 / 高德卫星 / OpenStreetMap）
+- 离线呼号前缀解析（国家/地区、CQ、ITU 分区、大洲）
+- 统一解码日志导出（TXT / CSV / JSON）
+- SSTV / WEFAX 图像图库
+- 中英文界面切换
+- WebUSB DFU 固件刷写入口（仅桌面 Chrome/Edge）
+
+## 环境要求 / Requirements
+
+- Windows + Chrome 或 Edge（桌面版）
+- 通过 `http://localhost` 访问，Web Serial、麦克风和 WebUSB 才能工作
+- Python 3（仅用于启动本地静态 HTTP 服务）
+- 兼容 TEF668X Radio Tuner 固件的接收机
+- USB 声卡 `TEF668X Audio`
+
+> 本仓库只包含网页上位机，不包含 STM32 固件源码。
+
+## 启动 / Run
+
+方法一：双击 `start.bat`
+
+方法二：
+
+```bash
+python serve.py
+```
+
+然后打开：
+
+```text
+http://localhost:8000/index.html
+```
+
+`serve.py` 会发送 no-cache 响应头，避免浏览器继续使用旧页面。
+
+## 使用步骤 / Quick Start
+
+1. 接收机通过 USB 连接电脑，确认系统识别到 `TEF668X Audio`
+2. 用 Chrome / Edge 打开网页
+3. 点击“连接串口”，选择 TEF668X 串口
+4. 点击“音频输出”，选择 `TEF668X Audio` 输入和系统输出设备，点击“开始播放”
+5. 在左侧选择模式和频率
+6. 在右下角“解码”面板选择需要的解码模式
+
+解码建议：
+
+- APRS：NFM 模式，带宽 `W8000`，去加重 `D2`（关闭），音量避免削波
+- CW / RTTY / PSK31 / WEFAX：USB 或 LSB 模式
+- SSTV：HF 短波用 USB / LSB；FM 对讲机或中继用 NFM
+- NAVTEX：USB / LSB，100 baud FSK
+- FT8 / WSPR：USB 模式，接收机音频电平保持适中
+
+## 目录结构 / Files
+
+```text
+web-host/
+├── index.html          网页全部界面与逻辑
+├── serve.py            本地无缓存 HTTP 服务
+├── start.bat           Windows 启动脚本
+├── callsign-data.js    离线呼号前缀数据
+├── lame.min.js         MP3 编码库
+├── leaflet/            地图显示库
+├── ft8/                FT8 解码 WASM 模块
+└── DOC_频率支持与通信协议.md   串口通信协议与频率支持说明
+```
+
+## 第三方组件 / Third-party
+
+- Leaflet：地图显示
+- lame.min.js：MP3 编码
+- ft8_lib / FT8 WASM：FT8 解码
+- `callsign-data.js`：基于 AD1C country-files `cty.dat` 的 DXCC 前缀数据
+- 地图瓦片：高德地图 / OpenStreetMap，遵循各自服务条款
+
+第三方组件保留其各自原有许可；重新发布前请确认并保留相应许可与署名信息。
+
+## 许可 / License
+
+发布到 GitHub 前请自行选择并添加 `LICENSE` 文件。
