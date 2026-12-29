@@ -94,10 +94,15 @@
     .status-top { flex-wrap: wrap; }
     .status-quality { flex-basis: 100%; }
   }
-  .signal-bar { height: 14px; background: #0c1116; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); margin-top: 6px; }
+  .signal-bar { height: 14px; background: #0c1116; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); margin-top: 6px; cursor: crosshair; }
+  .status-panel .signal-bar { cursor: crosshair; }
+  .status-panel .audio-meter { cursor: crosshair; }
+  .meter-half { position: relative; }
+  .meter-hover-line { position: absolute; width: 1px; background: #ffd23f; box-shadow: 0 0 4px rgba(255,210,63,.8); pointer-events: none; display: none; z-index: 6; }
+  .meter-tip { position: absolute; z-index: 7; pointer-events: none; display: none; padding: 1px 5px; font-size: 10px; font-family: Consolas, "Courier New", monospace; color: #ffd23f; background: rgba(5,8,11,.92); border: 1px solid rgba(255,210,63,.85); border-radius: 3px; white-space: nowrap; transform: translateX(-50%); }
   .signal-bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent2), var(--accent), var(--ok)); transition: width .15s; }
   .scan-chart-wrap { position: relative; margin-top: 6px; background: #0b1015; border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px 14px; }
-  #scanChart { display: block; width: 100%; height: 220px; cursor: crosshair; }
+  #scanChart { display: block; width: 100%; height: 210px; cursor: crosshair; }
   .scan-chart-scale { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 12px; color: var(--muted); font-size: 9px; font-family: Consolas, monospace; white-space: nowrap; }
   .scan-chart-scale span { position: absolute; bottom: 0; transform: translateX(-50%); }
 
@@ -152,6 +157,8 @@
   .modal-box.wide { width: 620px; }
   .rec-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #666; margin-right: 5px; }
   .rec-dot.recording { background: var(--danger); box-shadow: 0 0 8px var(--danger); animation: blink 1s infinite; }
+  .rec-dot.paused { background: #ffb020; box-shadow: 0 0 8px #ffb020; }
+  .rec-gate { min-width: auto !important; font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   @keyframes blink { 50% { opacity: .3; } }
   .rec-title { color: var(--muted); font-size: 12px; }
   #recNote { color: var(--muted); font-size: 11px; }
@@ -321,6 +328,12 @@
   <button id="btnRecStart" class="small">开始录音</button>
   <button id="btnRecStop" class="small" disabled>停止录音</button>
   <span><span id="recDot" class="rec-dot"></span><span id="recTime" class="mono">00:00.0</span></span>
+  <label class="rec-gate" title="低于设定电平时不写入录音，信号恢复后继续"><input type="checkbox" id="recGateOn"> 静音暂停</label>
+  <input id="recGateDb" type="number" min="-80" max="0" step="1" value="-40" title="暂停门限 dBFS" style="width:52px;padding:3px 5px">
+  <span class="hint" style="font-size:11px">dBFS</span>
+  <label class="rec-gate" for="recGateHold" title="低于门限后延迟多久暂停，避免短暂停顿被切断">保持</label>
+  <input id="recGateHold" type="number" min="0" max="10" step="0.1" value="0.5" title="暂停前保持时间（秒）" style="width:48px;padding:3px 5px">
+  <span class="hint" style="font-size:11px">s</span>
   <span id="recNote">停止录音后自动保存并下载 MP3。</span>
 </header>
 
@@ -483,6 +496,8 @@
           <span class="hint">信号强度</span>
           <div class="signal-bar"><div id="signalFill"></div></div>
           <span id="rssiText" class="mono hint audio-meter-text">—</span>
+          <div id="signalHoverLine" class="meter-hover-line"></div>
+          <div id="signalHoverTip" class="meter-tip"></div>
         </div>
         <div class="meter-half">
           <span class="hint">音频电平</span>
@@ -490,6 +505,8 @@
           <span id="audioLevelText" class="hint mono audio-meter-text">—</span>
           <span class="hint">SNR</span>
           <span id="audioSnrText" class="hint mono audio-meter-text" style="min-width:44px">—</span>
+          <div id="audioHoverLine" class="meter-hover-line"></div>
+          <div id="audioHoverTip" class="meter-tip"></div>
         </div>
       </div>
     </div>
@@ -506,9 +523,9 @@
         <label style="min-width:auto">带宽</label>
         <select id="scanBwSelect" style="width:150px;flex:0 0 150px"></select>
         <label style="min-width:auto;color:var(--text)"><input type="checkbox" id="chkScanRepeat"> 重复</label>
+        <label style="min-width:auto;color:var(--text)" title="重复扫频时保留每个频率的历史最大值"><input type="checkbox" id="chkScanMaxHold"> 最大值保持</label>
         <button id="btnScanStart" class="primary small">开始 S</button>
         <button id="btnScanStop" class="small" disabled>停止 x</button>
-        <button id="btnScanPeak" class="small" disabled>调到峰值</button>
       </div>
       <div class="progress"><div id="scanProgress"></div></div>
       <div class="scan-chart-wrap">
@@ -1129,6 +1146,12 @@ const I18N_EN_EXACT = {
   '开始录音': 'Start Rec',
   '停止录音': 'Stop Rec',
   '停止录音后自动保存并下载 MP3。': 'Stops recording, then saves and downloads MP3.',
+  '静音暂停': 'Pause on silence',
+  '低于设定电平时不写入录音，信号恢复后继续': 'Skip recording below the set level and resume when audio returns',
+  '暂停门限 dBFS': 'Pause threshold dBFS',
+  '保持': 'Hold',
+  '低于门限后延迟多久暂停，避免短暂停顿被切断': 'Delay before pausing below threshold to avoid cutting short pauses',
+  '暂停前保持时间（秒）': 'Hold time before pausing (seconds)',
   '录音控制位于页面顶部，停止录音后会自动编码并下载 MP3。': 'Recording controls are at the top of the page. MP3 encoding and download start after stopping.',
   '未开始音频。请选择接收机音频输入和电脑音频输出，点击“开始播放”。': 'Audio not started. Select the receiver audio input and PC audio output, then click "Start Playback".',
   '选择接收机音频输入（线路输入 / 麦克风 / USB 声卡）和电脑音频输出，然后点击“开始播放”。': 'Select the receiver audio input (line-in / microphone / USB sound card) and PC audio output, then click "Start Playback".',
@@ -1178,6 +1201,8 @@ const I18N_EN_EXACT = {
   '起始 kHz': 'Start kHz',
   '结束 kHz': 'End kHz',
   '重复': 'Repeat',
+  '最大值保持': 'Max Hold',
+  '重复扫频时保留每个频率的历史最大值': 'Keep the maximum value of each frequency across repeated sweeps',
   '开始 S': 'Start S',
   '停止 x': 'Stop x',
   '调到峰值': 'Tune to Peak',
@@ -1677,6 +1702,9 @@ const state = {
   scanPoints: [],
   scanPeak: null,
   scanRepeat: false,
+  scanMaxHold: false,
+  scanRoundCount: 0,
+  scanPointMap: new Map(),
   scanHoverFreq: null,
   scanRaf: 0,
 };
@@ -1978,8 +2006,7 @@ function applyScanDefaults(mode) {
   $('scanTo').value = d.to;
   $('scanStep').value = d.step;
   if (!state.scanActive) {
-    state.scanPoints = [];
-    state.scanPeak = null;
+    scanClearData();
     $('scanProgress').style.width = '0%';
     setScanStatus(`未扫描。当前模式 ${MODE_NAMES[mode] ?? '?'}，默认范围 ${d.from}–${d.to} kHz，步进 ${d.step} kHz。`);
     updateScanUI();
@@ -1987,12 +2014,32 @@ function applyScanDefaults(mode) {
   }
 }
 
+function scanClearData() {
+  state.scanPoints = [];
+  state.scanPeak = null;
+  state.scanRoundCount = 0;
+  state.scanPointMap.clear();
+}
+
+function toggleScanMaxHold() {
+  const cb = $('chkScanMaxHold');
+  state.scanMaxHold = !!(cb && cb.checked);
+  if (!state.scanMaxHold) {
+    scanClearData();
+    $('scanProgress').style.width = '0%';
+    updateScanUI();
+    scheduleScanDraw();
+  }
+  setScanStatus(state.scanMaxHold
+    ? '已开启最大值保持：重复扫频时保留每个频率的历史最大值。'
+    : '已关闭最大值保持，扫描数据已清除。');
+}
+
 function updateScanUI() {
   const start = $('btnScanStart');
   if (!start) return;
   start.disabled = state.scanActive;
   $('btnScanStop').disabled = !state.scanActive;
-  $('btnScanPeak').disabled = !state.scanPeak || state.scanActive;
 }
 
 function scheduleScanDraw() {
@@ -2008,7 +2055,7 @@ function drawScanChart() {
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth || 300;
-  const h = canvas.clientHeight || 220;
+  const h = canvas.clientHeight || 210;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
@@ -2281,20 +2328,27 @@ function handleLine(raw) {
     case 'U': {
       if (args === 'B') {
         state.scanActive = true;
-        state.scanPoints = [];
-        state.scanPeak = null;
+        const keepMax = state.scanMaxHold && state.scanRepeat && state.scanPoints.length > 0;
+        if (keepMax) {
+          state.scanRoundCount = 0;
+        } else {
+          scanClearData();
+        }
         $('scanProgress').style.width = '0%';
         updateScanUI();
-        setScanStatus(`扫描中... 模式 ${MODE_NAMES[state.mode] ?? '?'}：${state.scanFrom}–${state.scanTo} kHz，步进 ${state.scanStep} kHz`);
+        setScanStatus(`扫描中...${keepMax ? '（最大值保持）' : ''} 模式 ${MODE_NAMES[state.mode] ?? '?'}：${state.scanFrom}–${state.scanTo} kHz，步进 ${state.scanStep} kHz`);
         drawScanChart();
       } else if (args === 'E') {
         state.scanActive = false;
         updateScanUI();
-        const n = state.scanPoints.length;
-        if (n) {
+        const roundN = state.scanRoundCount || state.scanPoints.length;
+        if (state.scanPoints.length) {
           const p = state.scanPeak;
           const peakText = p ? `，峰值 ${scanFreqText(p.f)} / ${p.r.toFixed(2)} dBf` : '';
-          const msg = state.scanRepeat ? `本轮扫描完成: ${n} 点${peakText}` : `扫描完成: ${n} 点${peakText}`;
+          const holdText = state.scanMaxHold && state.scanRepeat ? `，最大值保持 ${state.scanPoints.length} 点` : '';
+          const msg = state.scanRepeat
+            ? `本轮扫描完成: ${roundN} 点${holdText}${peakText}`
+            : `扫描完成: ${state.scanPoints.length} 点${peakText}`;
           setScanStatus(msg);
           if (!state.scanRepeat) log('sys', msg);
         } else {
@@ -2306,14 +2360,29 @@ function handleLine(raw) {
         const f = parseInt(parts[0], 10);
         const r = parseFloat(parts[1]);
         if (Number.isFinite(f) && Number.isFinite(r)) {
-          state.scanPoints.push({ f, r });
+          state.scanRoundCount++;
+          if (state.scanMaxHold && state.scanRepeat) {
+            let pt = state.scanPointMap.get(f);
+            if (pt) {
+              if (r > pt.r) pt.r = r;
+            } else {
+              pt = { f, r };
+              state.scanPoints.push(pt);
+              state.scanPointMap.set(f, pt);
+            }
+          } else {
+            const pt = { f, r };
+            state.scanPoints.push(pt);
+            state.scanPointMap.set(f, pt);
+          }
           if (!state.scanPeak || r > state.scanPeak.r) state.scanPeak = { f, r };
           const total = state.scanTo >= state.scanFrom && state.scanStep > 0
             ? Math.floor((state.scanTo - state.scanFrom) / state.scanStep) + 1
             : state.scanPoints.length;
-          const pct = Math.min(100, state.scanPoints.length / Math.max(1, total) * 100);
+          const pct = Math.min(100, state.scanRoundCount / Math.max(1, total) * 100);
           $('scanProgress').style.width = pct.toFixed(1) + '%';
-          setScanStatus(`扫描中: ${scanFreqText(f)} / ${r.toFixed(2)} dBf（${state.scanPoints.length} 点）`);
+          const holdInfo = state.scanMaxHold && state.scanRepeat ? `，最大值 ${state.scanPoints.length} 点` : '';
+          setScanStatus(`扫描中: ${scanFreqText(f)} / ${r.toFixed(2)} dBf（${state.scanRoundCount}/${Math.max(1, total)} 点${holdInfo}）`);
           updateScanUI();
           scheduleScanDraw();
         }
@@ -2689,8 +2758,7 @@ async function startScan() {
   state.scanStep = step;
   state.scanRepeat = $('chkScanRepeat').checked;
   state.scanActive = true;
-  state.scanPoints = [];
-  state.scanPeak = null;
+  scanClearData();
   $('scanProgress').style.width = '0%';
   setScanStatus(`正在启动扫描（${MODE_NAMES[state.mode] ?? '?'}）：${from}–${to} kHz，步进 ${step} kHz...`);
   updateScanUI();
@@ -2719,11 +2787,6 @@ function tuneScanFrequency(freq, rssi = null) {
   log('sys', text);
 }
 
-function tuneScanPeak() {
-  if (!state.scanPeak) return;
-  tuneScanFrequency(state.scanPeak.f, state.scanPeak.r);
-}
-
 function findNearestScanPoint(freq) {
   let best = null;
   let bestDist = Infinity;
@@ -2750,8 +2813,6 @@ function tuneScanFromChart(e) {
   const point = findNearestScanPoint(clickedFreq);
   if (point) {
     tuneScanFrequency(point.f, point.r);
-  } else if (state.scanPeak) {
-    tuneScanPeak();
   }
 }
 
@@ -2883,7 +2944,7 @@ function bindEvents() {
 
   $('btnScanStart').addEventListener('click', startScan);
   $('btnScanStop').addEventListener('click', stopScan);
-  $('btnScanPeak').addEventListener('click', tuneScanPeak);
+  $('chkScanMaxHold').addEventListener('change', toggleScanMaxHold);
   $('scanChart').addEventListener('click', tuneScanFromChart);
   $('scanChart').addEventListener('mousemove', updateScanHover);
   $('scanChart').addEventListener('mouseleave', hideScanHover);
@@ -3149,7 +3210,16 @@ const audioState = {
   recL: [],
   recR: [],
   recStart: 0,
+  recSamples: 0,
   recTimer: null,
+  recGateOn: false,
+  recGateDb: -40,
+  recGateHoldMs: 500,
+  recGatePower: 0,
+  recPaused: false,
+  recGateHoldUntil: 0,
+  recLastLevelDb: -120,
+  recLastStatusMs: 0,
   lastRecording: null,
   monitorVolume: 80,
   mp3Busy: false,
@@ -3263,7 +3333,25 @@ function updateAudioButtons() {
   $('btnAudioStop').disabled = !running;
   $('btnRecStart').disabled = audioState.recording;
   $('btnRecStop').disabled = !audioState.recording;
-  $('recDot').classList.toggle('recording', audioState.recording);
+  const paused = audioState.recording && audioState.recPaused;
+  $('recDot').classList.toggle('recording', audioState.recording && !paused);
+  $('recDot').classList.toggle('paused', paused);
+}
+
+function audioBlockPower(inL, inR) {
+  const n = inL.length;
+  if (!n) return 0;
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const l = inL[i];
+    const r = inR[i];
+    sum += l * l + r * r;
+  }
+  return sum / (2 * n);
+}
+
+function audioBlockLevelDb(inL, inR) {
+  return 10 * Math.log10(Math.max(audioBlockPower(inL, inR), 1e-18));
 }
 
 function applyMonitorVolume() {
@@ -3311,8 +3399,48 @@ async function startAudio() {
       const inR = e.inputBuffer.numberOfChannels > 1
         ? e.inputBuffer.getChannelData(1)
         : inL;
+      const now = performance.now();
+      if (audioState.recGateOn) {
+        /* 先对电平做时间平滑，再配合保持时间决定是否暂停 */
+        const power = audioBlockPower(inL, inR);
+        const sr = audioState.ctx ? audioState.ctx.sampleRate : 48000;
+        const blockMs = inL.length / sr * 1000;
+        const alpha = 1 - Math.exp(-blockMs / 150);
+        if (audioState.recGatePower <= 0) audioState.recGatePower = power;
+        else audioState.recGatePower += (power - audioState.recGatePower) * alpha;
+        const db = 10 * Math.log10(Math.max(audioState.recGatePower, 1e-18));
+        audioState.recLastLevelDb = db;
+        const over = db >= audioState.recGateDb;
+        if (over) {
+          audioState.recGateHoldUntil = now + audioState.recGateHoldMs;
+        }
+        const active = over || now < audioState.recGateHoldUntil;
+        if (!active) {
+          if (!audioState.recPaused) {
+            audioState.recPaused = true;
+            audioState.recLastStatusMs = now;
+            updateAudioButtons();
+            setAudioStatus(`录音已暂停：当前 ${db.toFixed(1)} dBFS 低于门限 ${audioState.recGateDb} dBFS`);
+          } else if (now - audioState.recLastStatusMs >= 400) {
+            audioState.recLastStatusMs = now;
+            setAudioStatus(`录音已暂停：当前 ${db.toFixed(1)} dBFS / 门限 ${audioState.recGateDb} dBFS`);
+          }
+          return;
+        }
+        if (audioState.recPaused) {
+          audioState.recPaused = false;
+          audioState.recLastStatusMs = now;
+          updateAudioButtons();
+          setAudioStatus('正在录音...');
+        }
+      } else if (audioState.recPaused) {
+        audioState.recPaused = false;
+        updateAudioButtons();
+        setAudioStatus('正在录音...');
+      }
       audioState.recL.push(new Float32Array(inL));
       audioState.recR.push(new Float32Array(inR));
+      audioState.recSamples += inL.length;
     };
     source.connect(processor);
     processor.connect(zeroGain);
@@ -3342,11 +3470,14 @@ async function startAudio() {
 function stopRecordingInternal() {
   if (!audioState.recording) return;
   audioState.recording = false;
+  audioState.recPaused = false;
+  audioState.recGateHoldUntil = 0;
   if (audioState.recTimer) {
     clearInterval(audioState.recTimer);
     audioState.recTimer = null;
   }
-  const elapsed = performance.now() - audioState.recStart;
+  const sr = audioState.ctx ? audioState.ctx.sampleRate : 48000;
+  const elapsed = audioState.recSamples / sr * 1000;
   $('recTime').textContent = formatRecTime(elapsed);
 
   let total = 0;
@@ -3401,15 +3532,23 @@ async function startRecording() {
   }
   audioState.recL = [];
   audioState.recR = [];
+  audioState.recSamples = 0;
   audioState.lastRecording = null;
   audioState.recording = true;
+  audioState.recPaused = false;
+  audioState.recGateHoldUntil = 0;
+  audioState.recGatePower = 0;
+  audioState.recLastLevelDb = -120;
   audioState.recStart = performance.now();
   $('recTime').textContent = '00:00.0';
   audioState.recTimer = setInterval(() => {
-    $('recTime').textContent = formatRecTime(performance.now() - audioState.recStart);
+    const sr = audioState.ctx ? audioState.ctx.sampleRate : 48000;
+    $('recTime').textContent = formatRecTime(audioState.recSamples / sr * 1000);
   }, 100);
   updateAudioButtons();
-  setAudioStatus('正在录音...');
+  setAudioStatus(audioState.recGateOn
+    ? `正在录音（静音暂停 ${audioState.recGateDb} dBFS / 保持 ${(audioState.recGateHoldMs / 1000).toFixed(1)} s）...`
+    : '正在录音...');
 }
 
 async function downloadMp3() {
@@ -3499,6 +3638,78 @@ $('btnAudioStart').addEventListener('click', startAudio);
 $('btnAudioStop').addEventListener('click', stopAudio);
 $('btnRecStart').addEventListener('click', startRecording);
 $('btnRecStop').addEventListener('click', stopRecordingInternal);
+(function initRecGateControls() {
+  const on = $('recGateOn');
+  const dbInput = $('recGateDb');
+  const holdInput = $('recGateHold');
+  if (!on || !dbInput || !holdInput) return;
+  try { audioState.recGateOn = localStorage.getItem('fmDxRecGateOn') === '1'; } catch (_) {}
+  try {
+    const savedDb = parseFloat(localStorage.getItem('fmDxRecGateDb'));
+    if (Number.isFinite(savedDb)) audioState.recGateDb = Math.max(-80, Math.min(0, savedDb));
+  } catch (_) {}
+  try {
+    const savedHold = parseFloat(localStorage.getItem('fmDxRecGateHold'));
+    if (Number.isFinite(savedHold)) audioState.recGateHoldMs = Math.round(Math.max(0, Math.min(10, savedHold)) * 1000);
+  } catch (_) {}
+  const saveGate = () => {
+    try {
+      localStorage.setItem('fmDxRecGateOn', audioState.recGateOn ? '1' : '0');
+      localStorage.setItem('fmDxRecGateDb', String(audioState.recGateDb));
+      localStorage.setItem('fmDxRecGateHold', String(audioState.recGateHoldMs / 1000));
+    } catch (_) {}
+  };
+  on.checked = audioState.recGateOn;
+  dbInput.value = audioState.recGateDb;
+  holdInput.value = (audioState.recGateHoldMs / 1000).toFixed(1).replace(/\.0$/, '');
+  on.addEventListener('change', () => {
+    audioState.recGateOn = !!on.checked;
+    audioState.recGatePower = 0;
+    audioState.recGateHoldUntil = 0;
+    saveGate();
+    if (!audioState.recording) return;
+    if (!audioState.recGateOn) {
+      if (audioState.recPaused) {
+        audioState.recPaused = false;
+        updateAudioButtons();
+        setAudioStatus('正在录音...');
+      }
+    } else {
+      setAudioStatus(`正在录音（静音暂停 ${audioState.recGateDb} dBFS / 保持 ${(audioState.recGateHoldMs / 1000).toFixed(1)} s）...`);
+    }
+  });
+  const applyDb = () => {
+    let v = parseInt(dbInput.value, 10);
+    if (!Number.isFinite(v)) v = -40;
+    v = Math.max(-80, Math.min(0, v));
+    dbInput.value = v;
+    audioState.recGateDb = v;
+    audioState.recGatePower = 0;
+    saveGate();
+    if (audioState.recording && audioState.recGateOn) {
+      setAudioStatus(audioState.recPaused
+        ? `录音已暂停：门限 ${v} dBFS`
+        : `正在录音（静音暂停 ${v} dBFS / 保持 ${(audioState.recGateHoldMs / 1000).toFixed(1)} s）...`);
+    }
+  };
+  const applyHold = () => {
+    let v = parseFloat(holdInput.value);
+    if (!Number.isFinite(v)) v = 0.5;
+    v = Math.max(0, Math.min(10, v));
+    holdInput.value = v.toFixed(1).replace(/\.0$/, '');
+    audioState.recGateHoldMs = Math.round(v * 1000);
+    saveGate();
+    if (audioState.recording && audioState.recGateOn) {
+      setAudioStatus(audioState.recPaused
+        ? `录音已暂停：保持 ${v.toFixed(1)} s`
+        : `正在录音（静音暂停 ${audioState.recGateDb} dBFS / 保持 ${v.toFixed(1)} s）...`);
+    }
+  };
+  dbInput.addEventListener('change', applyDb);
+  dbInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') applyDb(); });
+  holdInput.addEventListener('change', applyHold);
+  holdInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') applyHold(); });
+})();
 $('monitorVolSlider').addEventListener('input', (e) => {
   audioState.monitorVolume = Number(e.target.value);
   applyMonitorVolume();
@@ -3533,6 +3744,54 @@ function resetAudioMeter() {
   if (txt) txt.textContent = '—';
   const snr = $('audioSnrText');
   if (snr) snr.textContent = '—';
+}
+
+function bindMeterHover(bar, line, tip, minVal, maxVal, formatFn) {
+  if (!bar || !line || !tip) return;
+  const half = line.parentElement;
+  if (!half) return;
+  const move = (e) => {
+    const r = bar.getBoundingClientRect();
+    const hr = half.getBoundingClientRect();
+    if (!r.width) return;
+    const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const x = (r.left - hr.left) + frac * r.width;
+    const barTop = r.top - hr.top;
+    line.style.display = 'block';
+    line.style.left = Math.round(x) + 'px';
+    line.style.top = Math.round(barTop) + 'px';
+    line.style.height = Math.round(r.height) + 'px';
+    const val = minVal + (maxVal - minVal) * frac;
+    tip.textContent = formatFn(val);
+    tip.style.display = 'block';
+    tip.style.left = Math.round(Math.max(34, Math.min(hr.width - 34, x))) + 'px';
+    tip.style.top = (barTop >= 20 ? Math.round(barTop - 19) : Math.round(barTop + r.height + 3)) + 'px';
+  };
+  const hide = () => {
+    line.style.display = 'none';
+    tip.style.display = 'none';
+  };
+  bar.addEventListener('pointermove', move);
+  bar.addEventListener('pointerdown', move);
+  bar.addEventListener('pointerleave', hide);
+  bar.addEventListener('pointercancel', hide);
+}
+
+function initMeterHover() {
+  bindMeterHover(
+    document.querySelector('.status-panel .signal-bar'),
+    $('signalHoverLine'),
+    $('signalHoverTip'),
+    0, 80,
+    (v) => v.toFixed(1) + ' dBf'
+  );
+  bindMeterHover(
+    document.querySelector('.status-panel .audio-meter'),
+    $('audioHoverLine'),
+    $('audioHoverTip'),
+    -60, 0,
+    (v) => v.toFixed(1) + ' dBFS'
+  );
 }
 
 // ---------- 呼号信息解析（离线 DXCC 前缀库） ----------
@@ -4466,7 +4725,7 @@ function favRender() {
     if (it.grid) extra.push(it.grid);
     if (it.note) extra.push(it.note);
     if (!extra.length && it.callsign && it.callsign !== it.name) extra.push(it.callsign);
-    note.textContent = extra.join(' · ') || it.source || '';
+    note.textContent = extra.join(' · ');
     row.appendChild(note);
 
     const actions = document.createElement('span');
@@ -13080,6 +13339,7 @@ $('wfFftSelect').addEventListener('change', wfApplyControls);
 $('wfRangeSelect').addEventListener('change', wfApplyControls);
 $('wfGain').addEventListener('input', wfApplyControls);
 
+initMeterHover();
 favLoad();
 favBindEvents();
 favRender();
