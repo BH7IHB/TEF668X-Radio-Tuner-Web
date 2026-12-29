@@ -1,4 +1,4 @@
-# TEF668X Radio Tuner Web Console
+﻿# TEF668X Radio Tuner Web Console
 
 TEF668X Radio Tuner 的网页上位机，用于通过串口控制 TEF668X 接收机，并在浏览器中播放、录制和分析 `TEF668X Audio` USB 声卡的音频。
 
@@ -6,7 +6,7 @@ Web Console for the TEF668X Radio Tuner: serial control in Chrome/Edge, with aud
 
 ## 界面预览 / Screenshot
 
-![TEF668X Radio Tuner Web Console 主界面](docs/images/main-ui.png)
+![TEF668X Radio Tuner Web Console 主界面](docs/images/main-ui-v2.png)
 
 ## 功能 / Features
 
