@@ -4,6 +4,10 @@ TEF668X Radio Tuner 的网页上位机，用于通过串口控制 TEF668X 接收
 
 Web Console for the TEF668X Radio Tuner: serial control in Chrome/Edge, with audio playback, recording, spectrum analysis and digital-mode decoding in the browser.
 
+## 界面预览 / Screenshot
+
+![TEF668X Radio Tuner Web Console 主界面](docs/images/main-ui.png)
+
 ## 功能 / Features
 
 - Web Serial 串口控制：频率、模式（FM / AM / USB / LSB / NFM / SAM）、带宽、音量、AGC、去加重、校准 PPM、天线切换
@@ -83,6 +87,7 @@ web-host/
 ├── lame.min.js         MP3 编码库
 ├── leaflet/            地图显示库
 ├── ft8/                FT8 解码 WASM 模块
+├── docs/images/        README 界面截图
 ├── DOC_频率支持与通信协议.md   串口通信协议与频率支持说明
 ├── LICENSE             GPL-3.0 许可证
 └── THIRD_PARTY_NOTICES.md      第三方组件许可说明
