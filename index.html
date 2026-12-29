@@ -77,6 +77,9 @@
   .q-value { font-size: 18px; font-weight: 600; font-family: Consolas, monospace; }
   .status-panel { padding: 8px 12px; }
   .status-panel h2 { margin-bottom: 4px; }
+  .status-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; min-width: 0; }
+  .status-head h2 { margin: 0; flex: 0 0 auto; }
+  .status-head #recNote { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
   .status-top { display: flex; align-items: center; gap: 12px; }
   .status-freq { flex: 0 0 auto; min-width: 350px; }
   .freq-line { display: flex; align-items: center; gap: 8px; }
@@ -102,7 +105,7 @@
   .meter-tip { position: absolute; z-index: 7; pointer-events: none; display: none; padding: 1px 5px; font-size: 10px; font-family: Consolas, "Courier New", monospace; color: #ffd23f; background: rgba(5,8,11,.92); border: 1px solid rgba(255,210,63,.85); border-radius: 3px; white-space: nowrap; transform: translateX(-50%); }
   .signal-bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent2), var(--accent), var(--ok)); transition: width .15s; }
   .scan-chart-wrap { position: relative; margin-top: 6px; background: #0b1015; border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px 14px; }
-  #scanChart { display: block; width: 100%; height: 210px; cursor: grab; user-select: none; }
+  #scanChart { display: block; width: 100%; height: 209px; cursor: grab; user-select: none; }
   #scanChart.scan-dragging { cursor: grabbing; }
   .scan-zoom-controls { position: absolute; top: 6px; right: 8px; z-index: 4; display: flex; gap: 4px; }
   .scan-zoom-controls button { padding: 2px 6px !important; font-size: 11px !important; background: rgba(11,16,21,.88) !important; }
@@ -355,7 +358,6 @@
   <label class="rec-gate" for="recGateHold" title="低于门限后延迟多久暂停，避免短暂停顿被切断">保持</label>
   <input id="recGateHold" type="number" min="0" max="10" step="0.1" value="0.5" title="暂停前保持时间（秒）" style="width:48px;padding:3px 5px">
   <span class="hint" style="font-size:11px">s</span>
-  <span id="recNote">停止录音后自动保存并下载 MP3。</span>
 </header>
 
 <main>
@@ -492,7 +494,10 @@
   <!-- 右侧显示区 -->
   <div>
     <div class="panel status-panel">
-      <h2>当前状态</h2>
+      <div class="status-head">
+        <h2>当前状态</h2>
+        <div id="recNote" class="hint">停止录音后自动保存并下载 MP3。</div>
+      </div>
       <div class="status-top">
         <div class="status-freq">
           <div class="freq-line">
@@ -2211,7 +2216,7 @@ function drawScanChart() {
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth || 300;
-  const h = canvas.clientHeight || 210;
+  const h = canvas.clientHeight || 209;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
