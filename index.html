@@ -769,15 +769,13 @@
           </div>
         </div>
         <div id="wsprDecodePanel" style="display:none">
-          <div class="row" style="gap:6px;margin-top:8px">
+          <div class="decode-tabs" style="margin-top:8px">
             <button id="btnWsprStart" class="primary small">开始监听</button>
             <button id="btnWsprStop" class="small" disabled>停止</button>
             <button id="btnWsprClear" class="small">清空</button>
-            <span id="wsprStatus" class="hint" style="flex:1">未启动。WSPR 在偶数 UTC 分钟的第 1 秒开始，自动等待下一时隙。</span>
-          </div>
-          <div class="decode-tabs" style="margin-top:4px">
             <button id="btnWsprViewLog" class="small active">解码</button>
             <button id="btnWsprViewMap" class="small">通联地图</button>
+            <span id="wsprStatus" class="hint" style="flex:1;min-width:80px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">未启动。WSPR 在偶数 UTC 分钟的第 1 秒开始，自动等待下一时隙。</span>
           </div>
           <div class="row decode-filter-row" style="margin-top:4px;margin-bottom:0">
             <input id="wsprFilterSearch" type="text" placeholder="搜索呼号/网格/国家" style="width:130px" autocomplete="off">
@@ -808,15 +806,13 @@
           <div id="wsprContactSlot" class="aprs-view" style="display:none"></div>
         </div>
         <div id="ft8DecodePanel" style="display:none">
-          <div class="row" style="gap:6px;margin-top:8px">
+          <div class="decode-tabs" style="margin-top:8px">
             <button id="btnFt8Start" class="primary small">开始监听</button>
             <button id="btnFt8Stop" class="small" disabled>停止</button>
             <button id="btnFt8Clear" class="small">清空</button>
-            <span id="ft8Status" class="hint" style="flex:1">未启动。FT8 在 15 秒 UTC 时隙边界开始，自动等待下一时隙。</span>
-          </div>
-          <div class="decode-tabs" style="margin-top:4px">
             <button id="btnFt8ViewLog" class="small active">解码</button>
             <button id="btnFt8ViewMap" class="small">通联地图</button>
+            <span id="ft8Status" class="hint" style="flex:1;min-width:80px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">未启动。FT8 在 15 秒 UTC 时隙边界开始，自动等待下一时隙。</span>
           </div>
           <div class="row decode-filter-row" style="margin-top:4px;margin-bottom:0">
             <input id="ft8FilterSearch" type="text" placeholder="搜索呼号/网格/文本" style="width:130px" autocomplete="off">
