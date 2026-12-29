@@ -6,7 +6,7 @@ Web Console for the TEF668X Radio Tuner: control the receiver from Chrome/Edge v
 
 ## 界面预览 / Screenshot
 
-![TEF668X Radio Tuner Web Console 主界面](docs/images/main-ui-v2.png)
+![TEF668X Radio Tuner Web Console 主界面](docs/images/main-ui-v3.png)
 
 ## 中文说明
 
