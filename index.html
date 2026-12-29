@@ -285,6 +285,24 @@
   .fav-cat-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fav-cat-item .builtin { color: var(--muted); font-size: 11px; }
   .fav-cat-item button { padding: 3px 6px; font-size: 11px; }
+  .decode-filter-row { gap: 5px !important; flex-wrap: wrap; }
+  .decode-filter-row label { min-width: auto !important; }
+  .decode-filter-row input[type="text"], .decode-filter-row input[type="number"], .decode-filter-row select { padding: 4px 6px; font-size: 12px; }
+  .ft8-list, .wspr-list { padding: 4px 6px; font-size: 12px; line-height: 1.35; letter-spacing: 0; white-space: normal; word-break: normal; }
+  .ft8-row, .wspr-row { display: grid; gap: 4px; align-items: center; padding: 3px 4px; border-bottom: 1px solid #1a242e; }
+  .ft8-row { grid-template-columns: 22px 52px 42px minmax(130px, 1fr) 88px 48px 44px 54px; }
+  .wspr-row { grid-template-columns: 22px 52px 88px 54px 48px 48px 58px minmax(90px, 1fr); }
+  .ft8-row:hover, .wspr-row:hover { background: #121b24; }
+  .ft8-row > span, .wspr-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ft8-row .rec-time, .wspr-row .rec-time { color: var(--muted); }
+  .ft8-row .rec-type { text-align: center; padding: 1px 3px; border-radius: 3px; background: #172433; color: #8ecbff; font-size: 10px; }
+  .ft8-row .rec-type.type-CQ { background: #2a2410; color: #ffd23f; }
+  .ft8-row .rec-type.type-TOME { background: #10271d; color: #3ddc84; }
+  .ft8-row .rec-text { color: var(--text); }
+  .ft8-row .rec-call, .wspr-row .rec-call { color: #3ddc84; font-weight: 600; }
+  .ft8-row .rec-country, .ft8-row .rec-meta, .wspr-row .rec-meta, .wspr-row .rec-info { color: var(--muted); }
+  .ft8-row .rec-snr, .wspr-row .rec-snr { color: #8ecbff; text-align: right; }
+  .ft8-row .fav-star-btn, .wspr-row .fav-star-btn { padding: 1px 2px !important; font-size: 13px !important; }
   .decode-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .decode-tabs h2 { margin: 0; }
   .audio-meter-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
@@ -761,7 +779,32 @@
             <button id="btnWsprViewLog" class="small active">解码</button>
             <button id="btnWsprViewMap" class="small">通联地图</button>
           </div>
-          <div id="wsprOutput" class="cw-output mono"></div>
+          <div class="row decode-filter-row" style="margin-top:4px;margin-bottom:0">
+            <input id="wsprFilterSearch" type="text" placeholder="搜索呼号/网格/国家" style="width:130px" autocomplete="off">
+            <label>SNR≥</label>
+            <input id="wsprMinSnr" type="number" min="-40" max="30" step="1" value="-40" style="width:50px">
+            <label>功率≥</label>
+            <select id="wsprMinPower">
+              <option value="">全部</option>
+              <option value="10">10 dBm</option>
+              <option value="20">20 dBm</option>
+              <option value="23">23 dBm</option>
+              <option value="27">27 dBm</option>
+              <option value="30">30 dBm</option>
+              <option value="37">37 dBm</option>
+              <option value="40">40 dBm</option>
+            </select>
+            <select id="wsprTimeRange" title="时间范围">
+              <option value="0">全部时间</option>
+              <option value="10">最近 10 分钟</option>
+              <option value="30">最近 30 分钟</option>
+              <option value="60">最近 60 分钟</option>
+            </select>
+            <label><input type="checkbox" id="wsprFavOnly"> 只看收藏</label>
+            <label><input type="checkbox" id="wsprHideDup"> 隐藏重复</label>
+            <span id="wsprFilterInfo" class="hint">0 条</span>
+          </div>
+          <div id="wsprOutput" class="cw-output mono wspr-list"></div>
           <div id="wsprContactSlot" class="aprs-view" style="display:none"></div>
         </div>
         <div id="ft8DecodePanel" style="display:none">
@@ -775,7 +818,31 @@
             <button id="btnFt8ViewLog" class="small active">解码</button>
             <button id="btnFt8ViewMap" class="small">通联地图</button>
           </div>
-          <div id="ft8Output" class="cw-output mono"></div>
+          <div class="row decode-filter-row" style="margin-top:4px;margin-bottom:0">
+            <input id="ft8FilterSearch" type="text" placeholder="搜索呼号/网格/文本" style="width:130px" autocomplete="off">
+            <select id="ft8FilterType" title="消息类型">
+              <option value="all">全部类型</option>
+              <option value="CQ">CQ</option>
+              <option value="TOME">呼叫我</option>
+              <option value="GRID">带网格</option>
+              <option value="REPORT">信号报告</option>
+              <option value="RR73">RR73</option>
+              <option value="73">73</option>
+            </select>
+            <input id="ft8MyCall" type="text" placeholder="我的呼号" style="width:86px" autocomplete="off">
+            <label>SNR≥</label>
+            <input id="ft8MinSnr" type="number" min="-40" max="30" step="1" value="-40" style="width:50px">
+            <select id="ft8TimeRange" title="时间范围">
+              <option value="0">全部时间</option>
+              <option value="5">最近 5 分钟</option>
+              <option value="15">最近 15 分钟</option>
+              <option value="60">最近 60 分钟</option>
+            </select>
+            <label><input type="checkbox" id="ft8FavOnly"> 只看收藏</label>
+            <label><input type="checkbox" id="ft8HideDup"> 隐藏重复</label>
+            <span id="ft8FilterInfo" class="hint">0 条</span>
+          </div>
+          <div id="ft8Output" class="cw-output mono ft8-list"></div>
           <div id="ft8ContactSlot" class="aprs-view" style="display:none"></div>
         </div>
         <div id="aprsDecodePanel" style="display:none">
@@ -1335,6 +1402,23 @@ const I18N_EN_EXACT = {
   '取消': 'Cancel',
   '删除收藏': 'Delete Favorite',
   '调谐': 'Tune',
+  '全部类型': 'All types',
+  '呼叫我': 'Calling me',
+  '带网格': 'With grid',
+  '信号报告': 'Signal report',
+  '我的呼号': 'My callsign',
+  '全部时间': 'All time',
+  '最近 5 分钟': 'Last 5 min',
+  '最近 10 分钟': 'Last 10 min',
+  '最近 15 分钟': 'Last 15 min',
+  '最近 30 分钟': 'Last 30 min',
+  '最近 60 分钟': 'Last 60 min',
+  '只看收藏': 'Favorites only',
+  '隐藏重复': 'Hide duplicates',
+  '搜索呼号/网格/文本': 'Search call/grid/text',
+  '搜索呼号/网格/国家': 'Search call/grid/country',
+  '功率≥': 'Power ≥',
+  'SNR≥': 'SNR ≥',
   '编辑': 'Edit',
   '管理类目': 'Manage Categories',
   '新类目名称': 'New category name',
@@ -4652,6 +4736,8 @@ function favMakeStationStar(seed) {
 function favRefreshStationStars() {
   try { if (typeof aprsRenderStationList === 'function') aprsRenderStationList(); } catch (_) {}
   try { if (typeof contactRenderStationList === 'function') contactRenderStationList(); } catch (_) {}
+  try { if (typeof ft8RenderList === 'function') ft8RenderList(); } catch (_) {}
+  try { if (typeof wsprRenderList === 'function') wsprRenderList(); } catch (_) {}
 }
 
 function favRender() {
@@ -9770,6 +9856,7 @@ const wsprState = {
   timer: null,
   decoding: false,
   text: '',
+  records: [],
   lastStatusText: '',
 };
 
@@ -9778,11 +9865,138 @@ function wsprSetStatus(text) {
   if (el) el.textContent = text;
 }
 
-function wsprUpdateOutput() {
+function decodeRecordTimeText(ms) {
+  const d = new Date(ms);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}Z`;
+}
+
+function decodeRecordCountry(call) {
+  try {
+    const ci = callsignLookup(call);
+    if (!ci) return { country: '', continent: '' };
+    return { country: String(ci.labelShort || ci.label || ''), continent: String(ci.cont || '') };
+  } catch (_) {
+    return { country: '', continent: '' };
+  }
+}
+
+function decodeFilterCutoff(minutes) {
+  const m = Number(minutes) || 0;
+  return m > 0 ? Date.now() - m * 60000 : 0;
+}
+
+function wsprBuildRecord(item, receivedAt) {
+  const call = String(item.callsign || '').trim().toUpperCase();
+  const loc = String(item.locator || '').trim().toUpperCase();
+  const c = decodeRecordCountry(call);
+  return {
+    id: 'wspr_' + receivedAt.toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+    receivedAt,
+    timeText: decodeRecordTimeText(receivedAt),
+    callsign: call,
+    locator: loc,
+    power: Number(item.power) || 0,
+    baseFreq: Number(item.baseFreq) || 0,
+    sync: Number(item.sync) || 0,
+    snrEst: Number(item.snrEst) || 0,
+    country: c.country,
+    continent: c.continent,
+  };
+}
+
+function wsprFavoriteSeed(rec) {
+  const seed = favCurrentSnapshot({ kind: 'ham', source: 'WSPR', callsign: rec.callsign, name: rec.callsign });
+  seed.decoder = {
+    mode: 'wspr', grid: rec.locator || '',
+    info: `${rec.power} dBm / ${rec.baseFreq.toFixed(1)} Hz / SNR ${rec.snrEst.toFixed(1)} dB`,
+    baseFreq: rec.baseFreq, power: rec.power, snrEst: rec.snrEst, sync: rec.sync,
+  };
+  seed.grid = rec.locator || '';
+  return seed;
+}
+
+function wsprRenderList() {
   const el = $('wsprOutput');
   if (!el) return;
-  el.textContent = wsprState.text;
-  el.scrollTop = el.scrollHeight;
+  const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
+  const query = ($('wsprFilterSearch') ? $('wsprFilterSearch').value : '').trim().toLowerCase();
+  const minSnrRaw = $('wsprMinSnr') ? $('wsprMinSnr').value : '';
+  const minSnr = minSnrRaw === '' ? -Infinity : parseFloat(minSnrRaw);
+  const minPowerRaw = $('wsprMinPower') ? $('wsprMinPower').value : '';
+  const minPower = minPowerRaw === '' ? -Infinity : parseFloat(minPowerRaw);
+  const cutoff = decodeFilterCutoff($('wsprTimeRange') ? $('wsprTimeRange').value : 0);
+  const favOnly = $('wsprFavOnly') && $('wsprFavOnly').checked;
+  const hideDup = $('wsprHideDup') && $('wsprHideDup').checked;
+  let list = wsprState.records.filter((rec) => {
+    if (cutoff && rec.receivedAt < cutoff) return false;
+    if (Number.isFinite(minSnr) && rec.snrEst < minSnr) return false;
+    if (Number.isFinite(minPower) && rec.power < minPower) return false;
+    if (query) {
+      const hay = `${rec.callsign} ${rec.locator} ${rec.country} ${rec.continent} ${rec.power} ${rec.snrEst}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    if (favOnly && !favHasSeed(wsprFavoriteSeed(rec))) return false;
+    return true;
+  });
+  if (hideDup) {
+    const seen = new Set();
+    const uniq = [];
+    for (let i = list.length - 1; i >= 0; i--) {
+      const key = `${list[i].callsign}|${list[i].locator}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      uniq.push(list[i]);
+    }
+    list = uniq.reverse();
+  }
+  const matched = list.length;
+  const limit = 400;
+  const shown = list.length > limit ? list.slice(-limit) : list;
+  if ($('wsprFilterInfo')) {
+    $('wsprFilterInfo').textContent = `显示 ${shown.length} / 共 ${wsprState.records.length} 条${matched > shown.length ? `（符合 ${matched} 条）` : ''}`;
+  }
+  el.innerHTML = '';
+  if (!shown.length) {
+    const empty = document.createElement('div');
+    empty.className = 'fav-empty';
+    empty.textContent = wsprState.records.length ? '没有符合筛选条件的 WSPR 记录。' : '暂无 WSPR 解码记录。';
+    el.appendChild(empty);
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const rec of shown) {
+    const row = document.createElement('div');
+    row.className = 'wspr-row';
+    row.title = `${rec.timeText} ${rec.callsign} ${rec.locator} ${rec.power} dBm | ${rec.baseFreq.toFixed(1)} Hz | sync ${rec.sync}/162 | SNR~${rec.snrEst.toFixed(1)} dB${rec.country ? ' | ' + rec.country : ''}`;
+    try {
+      row.appendChild(favMakeStationStar(wsprFavoriteSeed(rec)));
+    } catch (_) {
+      row.appendChild(document.createElement('span'));
+    }
+    const add = (cls, text, title) => {
+      const sp = document.createElement('span');
+      sp.className = cls;
+      sp.textContent = text;
+      if (title) sp.title = title;
+      row.appendChild(sp);
+      return sp;
+    };
+    add('rec-time', rec.timeText);
+    add('rec-call', rec.callsign || '—', rec.country ? `${rec.callsign} · ${rec.country}` : rec.callsign);
+    add('rec-meta', rec.locator || '—');
+    add('rec-meta', `${rec.power} dBm`);
+    add('rec-snr', `${rec.snrEst >= 0 ? '+' : ''}${rec.snrEst.toFixed(1)} dB`, `SNR 估计 ${rec.snrEst.toFixed(1)} dB`);
+    add('rec-meta', `${rec.baseFreq.toFixed(1)} Hz`);
+    add('rec-info', `${rec.country || '—'} / ${rec.continent || '—'} · sync ${rec.sync}/162`, `sync ${rec.sync}/162`);
+    frag.appendChild(row);
+  }
+  el.appendChild(frag);
+  if (nearBottom) el.scrollTop = el.scrollHeight;
+}
+
+function wsprUpdateOutput() {
+  wsprRenderList();
 }
 
 function wsprParity32(v) {
@@ -10067,9 +10281,12 @@ function wsprProcessDecoded(res) {
     }
     return;
   }
+  const receivedAt = Date.now();
   for (const item of results) {
     const line = `${item.callsign} ${item.locator} ${item.power} dBm  |  ${item.baseFreq.toFixed(1)} Hz  sync ${item.sync}/162  SNR~${item.snrEst.toFixed(1)} dB`;
     st.text += line + '\n';
+    st.records.push(wsprBuildRecord(item, receivedAt));
+    if (st.records.length > 3000) st.records.shift();
     addDecodeRecord('WSPR', line);
     try {
       contactAddStation(item.callsign, item.locator, 'WSPR', `${item.power} dBm · ${item.baseFreq.toFixed(1)} Hz`, item.snrEst);
@@ -10277,6 +10494,7 @@ const ft8State = {
   timer: null,
   decoding: false,
   text: '',
+  records: [],
   lastStatusText: '',
   meterBuf: new Float32Array(FT8_BLOCK),
 };
@@ -10293,11 +10511,177 @@ function ft8SetStatus(text) {
   if (el) el.textContent = text;
 }
 
-function ft8UpdateOutput() {
+function ft8ParseMessage(text) {
+  const tokens = String(text || '').trim().replace(/\s+/g, ' ').split(' ').filter(Boolean);
+  const up = tokens.map((t) => t.toUpperCase());
+  let type = 'OTHER';
+  let from = '';
+  let to = '';
+  let grid = '';
+  let report = '';
+  let payload = '';
+  if (up[0] === 'CQ') {
+    type = 'CQ';
+    let i = 1;
+    if (up[i] && /^(DX|TEST|NA|SA|EU|AS|AF|OC)$/.test(up[i])) i++;
+    from = up[i] || '';
+    i++;
+    const rest = tokens.slice(i);
+    payload = rest.join(' ');
+    const g = rest.find((t) => contactIsGrid(t));
+    if (g) grid = g.toUpperCase();
+  } else if (tokens.length >= 2) {
+    from = up[0];
+    to = up[1];
+    const rest = tokens.slice(2);
+    payload = rest.join(' ');
+    const g = rest.find((t) => contactIsGrid(t));
+    if (g) grid = g.toUpperCase();
+    const rep = rest.find((t) => /^R?[+-]\d{1,2}$/.test(t.toUpperCase()));
+    if (rep) report = rep.toUpperCase();
+    if (up.includes('RR73')) type = 'RR73';
+    else if (up.includes('RRR')) type = 'RRR';
+    else if (up.includes('73')) type = '73';
+    else if (rep) type = 'REPORT';
+    else if (g) type = 'GRID';
+    else if (rest.length) type = 'FREETEXT';
+  } else if (tokens.length === 1) {
+    from = up[0];
+    type = 'OTHER';
+  }
+  return { type, from, to, grid, report, payload };
+}
+
+function ft8BuildRecord(item, receivedAt) {
+  const text = String(item.text || '').trim();
+  const parsed = ft8ParseMessage(text);
+  const c = decodeRecordCountry(parsed.from);
+  return {
+    id: 'ft8_' + receivedAt.toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+    receivedAt,
+    timeText: decodeRecordTimeText(receivedAt),
+    text,
+    db: Number(item.db) || 0,
+    dt: Number(item.dt) || 0,
+    df: Number(item.df) || 0,
+    type: parsed.type,
+    from: parsed.from || '',
+    to: parsed.to || '',
+    grid: parsed.grid || '',
+    report: parsed.report || '',
+    payload: parsed.payload || '',
+    country: c.country,
+    continent: c.continent,
+  };
+}
+
+function ft8FavoriteSeed(rec) {
+  const seed = favCurrentSnapshot({ kind: 'ham', source: 'FT8', callsign: rec.from || '', name: rec.from || rec.text });
+  seed.decoder = {
+    mode: 'ft8', grid: rec.grid || '', info: rec.text,
+    df: rec.df, db: rec.db, dt: rec.dt,
+  };
+  seed.grid = rec.grid || '';
+  return seed;
+}
+
+function ft8FilterTypeMatch(rec, type, myCall) {
+  switch (type) {
+    case 'CQ': return rec.type === 'CQ';
+    case 'TOME': return !!(myCall && rec.to && rec.to === myCall);
+    case 'GRID': return !!rec.grid;
+    case 'REPORT': return rec.type === 'REPORT' || !!rec.report;
+    case 'RR73': return rec.type === 'RR73';
+    case '73': return rec.type === '73' || rec.type === 'RRR' || /\b73\b/.test(rec.text);
+    default: return true;
+  }
+}
+
+function ft8RenderList() {
   const el = $('ft8Output');
   if (!el) return;
-  el.textContent = ft8State.text;
-  el.scrollTop = el.scrollHeight;
+  const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
+  const query = ($('ft8FilterSearch') ? $('ft8FilterSearch').value : '').trim().toLowerCase();
+  const type = $('ft8FilterType') ? $('ft8FilterType').value : 'all';
+  const myCall = ($('ft8MyCall') ? $('ft8MyCall').value : '').trim().toUpperCase();
+  const minSnrRaw = $('ft8MinSnr') ? $('ft8MinSnr').value : '';
+  const minSnr = minSnrRaw === '' ? -Infinity : parseFloat(minSnrRaw);
+  const cutoff = decodeFilterCutoff($('ft8TimeRange') ? $('ft8TimeRange').value : 0);
+  const favOnly = $('ft8FavOnly') && $('ft8FavOnly').checked;
+  const hideDup = $('ft8HideDup') && $('ft8HideDup').checked;
+  let list = ft8State.records.filter((rec) => {
+    if (cutoff && rec.receivedAt < cutoff) return false;
+    if (Number.isFinite(minSnr) && rec.db < minSnr) return false;
+    if (!ft8FilterTypeMatch(rec, type, myCall)) return false;
+    if (query) {
+      const hay = `${rec.text} ${rec.from} ${rec.to} ${rec.grid} ${rec.country} ${rec.continent}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    if (favOnly && !favHasSeed(ft8FavoriteSeed(rec))) return false;
+    return true;
+  });
+  if (hideDup) {
+    const seen = new Set();
+    const uniq = [];
+    for (let i = list.length - 1; i >= 0; i--) {
+      const key = list[i].text.replace(/\s+/g, ' ').trim().toUpperCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      uniq.push(list[i]);
+    }
+    list = uniq.reverse();
+  }
+  const matched = list.length;
+  const limit = 400;
+  const shown = list.length > limit ? list.slice(-limit) : list;
+  if ($('ft8FilterInfo')) {
+    $('ft8FilterInfo').textContent = `显示 ${shown.length} / 共 ${ft8State.records.length} 条${matched > shown.length ? `（符合 ${matched} 条）` : ''}`;
+  }
+  el.innerHTML = '';
+  if (!shown.length) {
+    const empty = document.createElement('div');
+    empty.className = 'fav-empty';
+    empty.textContent = ft8State.records.length ? '没有符合筛选条件的 FT8 记录。' : '暂无 FT8 解码记录。';
+    el.appendChild(empty);
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const rec of shown) {
+    const row = document.createElement('div');
+    row.className = 'ft8-row';
+    row.title = `${rec.timeText} ${rec.text} | ${rec.db.toFixed(0)} dB dt ${rec.dt.toFixed(2)}s df ${rec.df.toFixed(0)} Hz${rec.country ? ' | ' + rec.country : ''}`;
+    try {
+      row.appendChild(favMakeStationStar(ft8FavoriteSeed(rec)));
+    } catch (_) {
+      row.appendChild(document.createElement('span'));
+    }
+    const add = (cls, text, title) => {
+      const sp = document.createElement('span');
+      sp.className = cls;
+      sp.textContent = text;
+      if (title) sp.title = title;
+      row.appendChild(sp);
+      return sp;
+    };
+    add('rec-time', rec.timeText);
+    const isToMe = !!(myCall && rec.to && rec.to === myCall);
+    const badgeType = isToMe ? 'TOME' : rec.type;
+    const badge = add('rec-type', isToMe ? '呼叫我' : rec.type, `消息类型 ${rec.type}${isToMe ? ' / 呼叫我' : ''}`);
+    if (badgeType === 'CQ') badge.classList.add('type-CQ');
+    if (badgeType === 'TOME') badge.classList.add('type-TOME');
+    add('rec-text', rec.text, rec.text);
+    add('rec-country', rec.country || '—', `${rec.country || ''}${rec.continent ? ' / ' + rec.continent : ''}`);
+    add('rec-snr', `${rec.db >= 0 ? '+' : ''}${rec.db.toFixed(0)} dB`, `SNR ${rec.db.toFixed(0)} dB`);
+    add('rec-meta', `${rec.dt.toFixed(2)}s`, `dt ${rec.dt.toFixed(2)} s`);
+    add('rec-meta', `${rec.df.toFixed(0)} Hz`, `df ${rec.df.toFixed(0)} Hz`);
+    frag.appendChild(row);
+  }
+  el.appendChild(frag);
+  if (nearBottom) el.scrollTop = el.scrollHeight;
+}
+
+function ft8UpdateOutput() {
+  ft8RenderList();
 }
 
 function ft8NextSlotStart(nowMs) {
@@ -10340,9 +10724,12 @@ function ft8AppendResult(res) {
     ft8SetStatus('本时隙未解出 FT8 消息');
     return;
   }
+  const receivedAt = Date.now();
   for (const item of res) {
     const line = `${item.text}  |  ${Number(item.db).toFixed(0)} dB  dt ${Number(item.dt).toFixed(2)}s  df ${Number(item.df).toFixed(0)} Hz`;
     st.text += line + '\n';
+    st.records.push(ft8BuildRecord(item, receivedAt));
+    if (st.records.length > 3000) st.records.shift();
     addDecodeRecord('FT8', line);
     try { contactHandleFt8(item.text, item.db, item.df); } catch (_) {}
     try { wfAddDecodeOverlay('FT8', item.df, item.text, item.db); } catch (_) {}
@@ -13224,14 +13611,42 @@ $('btnFt8ViewLog').addEventListener('click', () => applyContactSubView('ft8', 'l
 $('btnFt8ViewMap').addEventListener('click', () => applyContactSubView('ft8', 'contact'));
 $('btnWsprClear').addEventListener('click', () => {
   wsprState.text = '';
+  wsprState.records = [];
   wsprUpdateOutput();
 });
 $('btnFt8Start').addEventListener('click', startFt8);
 $('btnFt8Stop').addEventListener('click', stopFt8);
 $('btnFt8Clear').addEventListener('click', () => {
   ft8State.text = '';
+  ft8State.records = [];
   ft8UpdateOutput();
 });
+// FT8 / WSPR 筛选控件
+['ft8FilterSearch', 'ft8FilterType', 'ft8MinSnr', 'ft8TimeRange', 'ft8FavOnly', 'ft8HideDup'].forEach((id) => {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener('input', ft8RenderList);
+  el.addEventListener('change', ft8RenderList);
+});
+(function initFt8MyCall() {
+  const el = $('ft8MyCall');
+  if (!el) return;
+  try { el.value = localStorage.getItem('fmDxFt8MyCall') || ''; } catch (_) {}
+  el.addEventListener('input', () => {
+    const v = el.value.trim().toUpperCase();
+    el.value = v;
+    try { localStorage.setItem('fmDxFt8MyCall', v); } catch (_) {}
+    ft8RenderList();
+  });
+})();
+['wsprFilterSearch', 'wsprMinSnr', 'wsprMinPower', 'wsprTimeRange', 'wsprFavOnly', 'wsprHideDup'].forEach((id) => {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener('input', wsprRenderList);
+  el.addEventListener('change', wsprRenderList);
+});
+ft8UpdateOutput();
+wsprUpdateOutput();
 $('btnAprsStart').addEventListener('click', startAprs);
 $('btnAprsStop').addEventListener('click', stopAprs);
 $('btnAprsClear').addEventListener('click', aprsClearAll);
