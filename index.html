@@ -225,20 +225,21 @@
     font-size: 16px; line-height: 1.6; white-space: pre-wrap; word-break: break-all;
     letter-spacing: 1px;
   }
-  .hl-call { color: #3ddc84; background: rgba(61,220,132,.14); border-radius: 3px; padding: 0 2px; font-weight: 700; }
+.hl-call { color: #3ddc84; background: rgba(61,220,132,.14); border-radius: 3px; padding: 0 2px; font-weight: 700; }
   .hl-kw { color: #ffd23f; background: rgba(255,210,63,.16); border-radius: 3px; padding: 0 2px; font-weight: 700; }
   .decode-kw-toast { position: fixed; right: 16px; bottom: 16px; z-index: 9997; width: min(420px, 90vw); padding: 10px 12px; border-radius: 8px; background: #1a1407; border: 2px solid #ffd23f; box-shadow: 0 8px 30px rgba(0,0,0,.6); color: #fff; }
-  .bottom-split {
+    .bottom-split {
     display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr); gap: 12px;
     align-items: stretch;
   }
-  .bottom-split { align-items: stretch; }
+  .bottom-split { align-items: stretch; --bottom-panel-h: 604px; }
   .bottom-split .panel {
     min-width: 0; display: flex; flex-direction: column;
-    height: auto; overflow: hidden;
+    height: var(--bottom-panel-h, 604px); max-height: var(--bottom-panel-h, 604px);
+    min-height: 0; overflow: hidden;
   }
   .bottom-split .panel:first-child {
-    aspect-ratio: 1 / 1;
+    min-height: 0;
   }
   #cwDecodePanel, #rttyDecodePanel, #pskDecodePanel, #navtexDecodePanel, #wsprDecodePanel, #ft8DecodePanel, #aprsDecodePanel, #sstvDecodePanel, #wefaxDecodePanel, #waterfallDecodePanel, #logDecodePanel {
     flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
@@ -258,9 +259,10 @@
     flex: 1; min-height: 0; margin-top: 6px; background: #0b1015;
     border: 1px solid var(--border); border-radius: 6px;
     display: flex; align-items: center; justify-content: center; overflow: hidden;
+    position: relative;
   }
   #sstvCanvas, #wefaxCanvas { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
-  #wfCanvas { width: 100%; height: 100%; display: block; background: #05080b; }
+  #wfCanvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; display: block; background: #05080b; cursor: crosshair; }
   @media (max-width: 900px) {
     .bottom-split { grid-template-columns: 1fr; }
   }
@@ -355,6 +357,12 @@
         <label>SSB AGC</label>
         <button id="btnAgcSlow" class="small">慢速 L0</button>
         <button id="btnAgcFast" class="small">快速 L1</button>
+      </div>
+      <div class="row">
+        <label>窄带中心 N</label>
+        <input id="narrowPitchInput" type="number" min="200" max="5000" step="10" value="700" style="width:76px">
+        <button id="btnNarrowPitchSet" class="small">设置 N</button>
+        <span class="hint" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">W200 时生效（CW 建议 700，RTTY 取 Mark/Space 中点）</span>
       </div>
       <div class="check-row">
         <label><input type="checkbox" id="chkEq"> EQ (G1)</label>
@@ -505,9 +513,9 @@
             <input id="wfGain" type="range" min="-20" max="40" step="1" value="10" style="width:70px">
           </div>
           <div class="row" style="gap:6px">
-            <label style="min-width:auto"><input type="checkbox" id="wfMarkFt8" checked> FT8 时隙</label>
-            <label style="min-width:auto"><input type="checkbox" id="wfMarkWspr" checked> WSPR 时隙</label>
-            <label style="min-width:auto"><input type="checkbox" id="wfOverlayDecode" checked> 解码叠加</label>
+            <label style="min-width:auto"><input type="checkbox" id="wfMarkFt8"> FT8 时隙</label>
+            <label style="min-width:auto"><input type="checkbox" id="wfMarkWspr"> WSPR 时隙</label>
+            <label style="min-width:auto"><input type="checkbox" id="wfOverlayDecode"> 解码叠加</label>
             <span id="wfStatus" class="hint" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">未启动。显示音频频谱与瀑布图。</span>
           </div>
           <div class="sstv-view" style="background:#05080b">
@@ -1181,6 +1189,13 @@ const I18N_EN_EXACT = {
   'FM：W0 自动；支持 28–48 kHz 自定义窄带滤波器；输入 W 值单位 Hz。': 'FM: W0 auto; supports 28–48 kHz custom narrow filters; W values are in Hz.',
   'AM/NFM：14 个固定滤波器，W0 → 3000 Hz。': 'AM/NFM: 14 fixed filters; W0 → 3000 Hz.',
   'USB/LSB/SAM：W0 wide / W1500 / W2100 / W2700（默认 2700）。': 'USB/LSB/SAM: W0 wide / W1500 / W2100 / W2700 (default 2700).',
+  'USB/LSB：W0 wide / W1500 / W2100 / W2700 / W200 CW/RTTY 200 Hz（需设置 N 窄带中心）。': 'USB/LSB: W0 wide / W1500 / W2100 / W2700 / W200 CW/RTTY 200 Hz (set N narrow center).',
+  'SAM：W0 默认 4 kHz / W3000 / W4000 / W6000 / W8000（AM 滤波器 3/4/6/8 kHz，关闭 SSB 声音低通）。': 'SAM: W0 default 4 kHz / W3000 / W4000 / W6000 / W8000 (AM filters 3/4/6/8 kHz, SSB sound low-pass off).',
+  '窄带中心 N': 'Narrow center N',
+  '设置 N': 'Set N',
+  'W200 时生效（CW 建议 700，RTTY 取 Mark/Space 中点）': 'Active with W200 (700 Hz for CW; RTTY = Mark/Space midpoint)',
+  'W200 CW/RTTY 200 Hz': 'W200 CW/RTTY 200 Hz',
+  'W0 默认 4 kHz': 'W0 default 4 kHz',
   'W0 自动 (FM)': 'W0 Auto (FM)',
   'W0 自动 (等待质量上报)': 'W0 Auto (waiting for quality report)',
   '48 kHz (自定义窄带)': '48 kHz (custom narrow)',
@@ -1501,6 +1516,7 @@ const state = {
   connectSeq: 0,
   rxWaiters: [],
   ssbAgc: 0,
+  narrowPitch: 700,
   antenna: 0,
   eq: false,
   mph: false,
@@ -1562,9 +1578,9 @@ const BW_OPTIONS = {
     [4700, '4.7 kHz'], [5100, '5.1 kHz'], [7000, '7 kHz'], [10000, '10 kHz'],
     [12000, '12 kHz'], [17000, '17 kHz'],
   ],
-  2: [[0, 'W0 wide'], [1500, 'W1500 1.5 kHz'], [2100, 'W2100 2.1 kHz'], [2700, 'W2700 2.7 kHz']],
-  3: [[0, 'W0 wide'], [1500, 'W1500 1.5 kHz'], [2100, 'W2100 2.1 kHz'], [2700, 'W2700 2.7 kHz']],
-  5: [[0, 'W0 wide'], [1500, 'W1500 1.5 kHz'], [2100, 'W2100 2.1 kHz'], [2700, 'W2700 2.7 kHz']],
+  2: [[0, 'W0 wide'], [200, 'W200 CW/RTTY 200 Hz'], [1500, 'W1500 1.5 kHz'], [2100, 'W2100 2.1 kHz'], [2700, 'W2700 2.7 kHz']],
+  3: [[0, 'W0 wide'], [200, 'W200 CW/RTTY 200 Hz'], [1500, 'W1500 1.5 kHz'], [2100, 'W2100 2.1 kHz'], [2700, 'W2700 2.7 kHz']],
+  5: [[0, 'W0 默认 4 kHz'], [3000, 'W3000 3 kHz'], [4000, 'W4000 4 kHz'], [6000, 'W6000 6 kHz'], [8000, 'W8000 8 kHz']],
 };
 
 function timestamp() {
@@ -1653,6 +1669,8 @@ function render() {
   $('chkEq').checked = state.eq;
   $('chkMph').checked = state.mph;
   $('chkNr').checked = state.nr;
+  const np = $('narrowPitchInput');
+  if (np && document.activeElement !== np) np.value = state.narrowPitch;
 
   $('volSlider').value = state.volume;
   $('volValue').textContent = state.volume;
@@ -1702,7 +1720,8 @@ function renderBandwidth() {
   $('bwHint').textContent =
     state.mode === 0 ? 'FM：W0 自动；支持 28–48 kHz 自定义窄带滤波器；输入 W 值单位 Hz。' :
     (state.mode === 1 || state.mode === 4) ? 'AM/NFM：14 个固定滤波器，W0 → 3000 Hz。' :
-    'USB/LSB/SAM：W0 wide / W1500 / W2100 / W2700（默认 2700）。';
+    state.mode === 5 ? 'SAM：W0 默认 4 kHz / W3000 / W4000 / W6000 / W8000（AM 滤波器 3/4/6/8 kHz，关闭 SSB 声音低通）。' :
+    'USB/LSB：W0 wide / W1500 / W2100 / W2700 / W200 CW/RTTY 200 Hz（需设置 N 窄带中心）。';
 }
 
 function renderQuality() {
@@ -2091,6 +2110,11 @@ function handleLine(raw) {
       if (Number.isFinite(v)) { state.bandwidth = v; render(); }
       break;
     }
+    case 'N': {
+      const v = parseInt(args, 10);
+      if (Number.isFinite(v) && v >= 200 && v <= 5000) { state.narrowPitch = v; render(); }
+      break;
+    }
     case 'Y': {
       const v = parseInt(args, 10);
       if (Number.isFinite(v)) {
@@ -2459,6 +2483,17 @@ function sendBandwidth() {
   sendCommand('W' + v);
 }
 
+function setNarrowPitchValue(hz, send) {
+  let v = Math.round(Number(hz));
+  if (!Number.isFinite(v)) v = 700;
+  v = Math.max(200, Math.min(5000, v));
+  state.narrowPitch = v;
+  const input = $('narrowPitchInput');
+  if (input) input.value = v;
+  if (send && state.connected) sendCommand('N' + v);
+  return v;
+}
+
 let volumeTimer = null;
 function sendVolumeLater(v) {
   state.volume = v;
@@ -2665,6 +2700,13 @@ function bindEvents() {
 
   $('btnAgcSlow').addEventListener('click', () => sendCommand('L0'));
   $('btnAgcFast').addEventListener('click', () => sendCommand('L1'));
+  const sendNarrowPitch = () => {
+    setNarrowPitchValue(parseInt($('narrowPitchInput').value, 10), true);
+  };
+  $('btnNarrowPitchSet').addEventListener('click', sendNarrowPitch);
+  $('narrowPitchInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendNarrowPitch();
+  });
   $('chkEq').addEventListener('change', sendG);
   $('chkMph').addEventListener('change', sendG);
   $('chkNr').addEventListener('change', sendG);
@@ -4003,6 +4045,11 @@ const cwState = {
   noiseFloor: 0.002,
   peak: 0.02,
   threshold: 0.01,
+  purity: 0,
+  signalOk: false,
+  envHist: new Float32Array(64),
+  envHistPos: 0,
+  noiseSorted: new Float32Array(64),
   keyDown: false,
   markStart: 0,
   gapStart: 0,
@@ -4251,6 +4298,20 @@ function cwComputeEnvelope(block) {
   return (2 * Math.hypot(I, Q)) / cwState.wsum;
 }
 
+function cwComputeBlockRms(block) {
+  const n = block.length;
+  if (!n) return 0;
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += block[i];
+  const mean = sum / n;
+  let sq = 0;
+  for (let i = 0; i < n; i++) {
+    const d = block[i] - mean;
+    sq += d * d;
+  }
+  return Math.sqrt(sq / n);
+}
+
 function cwUpdateOutput() {
   const el = $('cwOutput');
   if (!el) return;
@@ -4303,33 +4364,53 @@ function cwAddMark(durationMs) {
   cwState.elements += (durationMs < dit * 2.0) ? '.' : '-';
 }
 
-function cwProcessEnvelope(env, timeMs) {
-  if (env < cwState.noiseFloor) {
-    cwState.noiseFloor += (env - cwState.noiseFloor) * 0.12;
+function cwProcessEnvelope(env, timeMs, purity) {
+  const st = cwState;
+  st.purity = purity;
+
+  /* Noise floor: low quantile over the last ~0.7 s, robust to noise-floor
+     steps and to CW marks (the gaps still sample the floor). */
+  const hist = st.envHist;
+  hist[st.envHistPos] = env;
+  st.envHistPos = (st.envHistPos + 1) % hist.length;
+  const sorted = st.noiseSorted;
+  sorted.set(hist);
+  sorted.sort();
+  const floorRaw = sorted[Math.floor((sorted.length - 1) * 0.2)];
+  st.noiseFloor += (floorRaw - st.noiseFloor) * 0.35;
+
+  /* Peak with a much shorter release (about 0.5 s) so one noise pulse
+     cannot raise the threshold for several seconds. */
+  if (env > st.peak) {
+    st.peak = env;
   } else {
-    cwState.noiseFloor += (env - cwState.noiseFloor) * 0.001;
-  }
-  if (env > cwState.peak) {
-    cwState.peak = env;
-  } else {
-    cwState.peak += (env - cwState.peak) * 0.004;
+    st.peak += (env - st.peak) * 0.02;
   }
 
-  const floor = Math.max(cwState.noiseFloor, 0.002);
-  const peak = Math.max(cwState.peak, floor + 0.006);
+  const floor = Math.max(st.noiseFloor, 0.0005);
+  const peak = Math.max(st.peak, floor * 1.05);
+  /* A CW tone occupies almost all of the audio energy in the Goertzel
+     passband, so the envelope / block-RMS ratio is near 1.4 for a tone
+     and around 0.06 for wideband noise.  This gates the keyer even when
+     the absolute noise floor changes a lot. */
+  const signalOk = purity >= 0.38 && env > 0.0015;
+  st.signalOk = signalOk;
+
   const onThreshold = floor + (peak - floor) * 0.42;
   const offThreshold = floor + (peak - floor) * 0.24;
-  cwState.threshold = onThreshold;
+  st.threshold = onThreshold;
 
   const checkGap = (t) => {
     if (!cwState.gapStart) return;
     const gap = t - cwState.gapStart;
     const dit = cwState.ditMs;
-    if (!cwState.charFlushed && gap >= dit * 2.0 + Math.min(15, dit * 0.22)) {
+    const charMargin = cwState.autoWpm ? Math.min(15, dit * 0.22) : 0;
+    const wordMargin = cwState.autoWpm ? Math.min(20, dit * 0.25) : 0;
+    if (!cwState.charFlushed && gap >= dit * 2.0 + charMargin) {
       cwFlushChar();
       cwState.charFlushed = true;
     }
-    if (!cwState.spaceAdded && gap >= dit * 5.0 + Math.min(20, dit * 0.25)) {
+    if (!cwState.spaceAdded && gap >= dit * 5.0 + wordMargin) {
       cwAddWordSpace();
       cwState.spaceAdded = true;
     }
@@ -4341,7 +4422,7 @@ function cwProcessEnvelope(env, timeMs) {
     checkGap(timeMs);
   }
 
-  if (env >= onThreshold) {
+  if (signalOk && env >= onThreshold) {
     if (!cwState.keyDown) {
       if (cwState.gapStart) {
         const gapDur = timeMs - cwState.gapStart;
@@ -4359,7 +4440,7 @@ function cwProcessEnvelope(env, timeMs) {
       cwState.charFlushed = false;
       cwState.spaceAdded = false;
     }
-  } else if (env <= offThreshold) {
+  } else if (!signalOk || env <= offThreshold) {
     if (cwState.keyDown) {
       cwState.keyDown = false;
       cwState.lastActiveMs = timeMs;
@@ -4427,7 +4508,9 @@ function cwProcessBlock(block) {
   }
 
   const env = cwComputeEnvelope(block);
-  cwProcessEnvelope(env, cwState.timeMs);
+  const rms = cwComputeBlockRms(block);
+  const purity = rms > 1e-7 ? env / rms : 0;
+  cwProcessEnvelope(env, cwState.timeMs, purity);
 
   if (cwState.timeMs - cwState.lastStatusMs >= 200) {
     cwState.lastStatusMs = cwState.timeMs;
@@ -4463,6 +4546,10 @@ function cwResetDecoder(clearText) {
   cwState.noiseFloor = 0.002;
   cwState.peak = 0.02;
   cwState.threshold = 0.01;
+  cwState.purity = 0;
+  cwState.signalOk = false;
+  cwState.envHist.fill(0.002);
+  cwState.envHistPos = 0;
   cwState.blockCount = 0;
   cwState.timeMs = 0;
   cwState.lastStatusMs = -1000;
@@ -4509,12 +4596,13 @@ async function startCw() {
     cwState.wpm = Math.max(5, Math.min(60, parseInt($('cwWpm').value, 10) || 20));
     cwState.ditMs = 1200 / cwState.wpm;
     cwState.autoTone = $('cwAutoTone').checked;
-    cwState.autoWpm = $('cwAutoWpm') ? $('cwAutoWpm').checked : true;
-    cwState.afc = $('cwAfc') ? $('cwAfc').checked : true;
+    cwState.autoWpm = $('cwAutoWpm') ? $('cwAutoWpm').checked : false;
+    cwState.afc = $('cwAfc') ? $('cwAfc').checked : false;
     if (!cwState.autoTone) {
       const t = parseInt($('cwTone').value, 10);
       if (Number.isFinite(t)) cwState.toneFreq = Math.max(300, Math.min(1500, t));
     }
+    setNarrowPitchValue(parseInt($('cwTone').value, 10) || cwState.toneFreq, true);
 
     cwState.ringPos = 0;
     cwState.ringFilled = 0;
@@ -6608,6 +6696,7 @@ function wefaxSchedTick() {
 const RTTY_LTRS = ['', 'E', '\n', 'A', ' ', 'S', 'I', 'U', '\n', 'D', 'R', 'J', 'N', 'F', 'C', 'K', 'T', 'Z', 'L', 'W', 'H', 'Y', 'P', 'Q', 'O', 'B', 'G', '', 'M', 'X', 'V', ''];
 const RTTY_FIGS = ['', '3', '\n', '-', ' ', "'", '8', '7', '\n', '$', '4', "'", ',', '!', ':', '(', '5', '"', ')', '2', '#', '6', '0', '1', '9', '?', '&', '', '.', '/', ';', ''];
 const RTTY_BLOCK = 1024;
+const RTTY_MF_SIZE = 8192;
 const rttyState = {
   running: false,
   ctx: null,
@@ -6618,12 +6707,6 @@ const rttyState = {
   sampleRate: 48000,
   blockBuf: new Float32Array(RTTY_BLOCK),
   dc: 0,
-  amp: 0.01,
-  sign: 1,
-  prevY: 0,
-  lastCrossTime: -1,
-  freq: 700,
-  freqSmoothed: 700,
   timeMs: 0,
   baud: 45.45,
   bitMs: 1000 / 45.45,
@@ -6632,11 +6715,30 @@ const rttyState = {
   autoTone: true,
   afc: true,
   invert: false,
-  freqHist: new Uint16Array(640),
-  afcHist: new Uint16Array(3200),
-  afcTick: 0,
-  histTick: 0,
+  ring: new Float32Array(AUTO_FFT_SIZE),
+  ringPos: 0,
+  ringFilled: 0,
   histBlocks: 0,
+  markPhase: 0,
+  spacePhase: 0,
+  markStep: 2 * Math.PI * 2125 / 48000,
+  spaceStep: 2 * Math.PI * 2295 / 48000,
+  mfLen: 1056,
+  mfPos: 0,
+  mfFilled: 0,
+  mfMr: new Float32Array(RTTY_MF_SIZE),
+  mfMi: new Float32Array(RTTY_MF_SIZE),
+  mfSr: new Float32Array(RTTY_MF_SIZE),
+  mfSi: new Float32Array(RTTY_MF_SIZE),
+  sumMr: 0,
+  sumMi: 0,
+  sumSr: 0,
+  sumSi: 0,
+  broadPower: 0,
+  broadAlpha: 0.0013,
+  tonePurity: 0,
+  signalOk: false,
+  line: 1,
   uartState: 0,
   startTime: 0,
   nextSample: 0,
@@ -6661,6 +6763,36 @@ function rttyUpdateOutput() {
   if (nearBottom) el.scrollTop = el.scrollHeight;
 }
 
+function rttyConfigureMatched(reset) {
+  const st = rttyState;
+  st.markStep = 2 * Math.PI * st.markHz / st.sampleRate;
+  st.spaceStep = 2 * Math.PI * st.spaceHz / st.sampleRate;
+  st.mfLen = Math.min(RTTY_MF_SIZE, Math.max(32, Math.round(st.sampleRate * st.bitMs / 1000)));
+  st.broadAlpha = 1 - Math.exp(-2 * Math.PI * 10 / st.sampleRate);
+  if (!reset) return;
+  st.markPhase = 0;
+  st.spacePhase = 0;
+  st.mfPos = 0;
+  st.mfFilled = 0;
+  st.sumMr = 0;
+  st.sumMi = 0;
+  st.sumSr = 0;
+  st.sumSi = 0;
+  st.mfMr.fill(0);
+  st.mfMi.fill(0);
+  st.mfSr.fill(0);
+  st.mfSi.fill(0);
+  st.broadPower = 0;
+  st.tonePurity = 0;
+  st.signalOk = false;
+  st.line = 1;
+  st.uartState = 0;
+  st.startTime = 0;
+  st.nextSample = 0;
+  st.bitIndex = 0;
+  st.prevLine = 1;
+}
+
 function rttyReadControls() {
   const st = rttyState;
   st.baud = parseFloat($('rttyBaudSelect').value) || 45.45;
@@ -6674,6 +6806,7 @@ function rttyReadControls() {
   st.autoTone = $('rttyAutoTone').checked;
   st.afc = $('rttyAfc') ? $('rttyAfc').checked : true;
   st.invert = $('rttyInvert').checked;
+  rttyConfigureMatched(true);
 }
 
 function rttyDescribe() {
@@ -6734,16 +6867,102 @@ function fskAutoPairFromHist(hist, minSepHz, maxSepHz) {
   return { lo, hi };
 }
 
+function fskSpectrumAverage(power, binHz) {
+  const i0 = Math.max(1, Math.floor(300 / binHz));
+  const i1 = Math.min(power.length - 3, Math.floor(3500 / binHz));
+  if (i1 <= i0) return null;
+  let sum = 0;
+  let cnt = 0;
+  for (let i = i0; i <= i1; i += 2) {
+    sum += power[i];
+    cnt++;
+  }
+  return { avg: sum / Math.max(1, cnt), i0, i1 };
+}
+
+function fskSpectrumPeakNear(power, binHz, centerHz, radiusHz, avg) {
+  const lo = Math.max(2, Math.floor((centerHz - radiusHz) / binHz));
+  const hi = Math.min(power.length - 3, Math.ceil((centerHz + radiusHz) / binHz));
+  let bestI = -1;
+  let bestP = 0;
+  for (let i = lo; i <= hi; i++) {
+    const p = power[i];
+    if (p > bestP && p >= power[i - 1] && p >= power[i + 1]) {
+      bestP = p;
+      bestI = i;
+    }
+  }
+  if (bestI < 0 || bestP < avg * 6) return null;
+  let sw = 0;
+  let sf = 0;
+  for (let i = Math.max(1, bestI - 2); i <= Math.min(power.length - 2, bestI + 2); i++) {
+    const w = power[i];
+    if (w > avg * 1.3) {
+      sw += w;
+      sf += w * i;
+    }
+  }
+  if (sw <= 0) return null;
+  return (sf / sw) * binHz;
+}
+
+function fskSpectrumPair(power, binHz) {
+  const info = fskSpectrumAverage(power, binHz);
+  if (!info) return null;
+  const { avg, i0, i1 } = info;
+  const loLim = Math.max(2, Math.floor(350 / binHz));
+  const hiLim = Math.min(power.length - 3, Math.floor(3400 / binHz));
+  const peaks = [];
+  for (let i = Math.max(loLim, i0); i <= Math.min(hiLim, i1); i++) {
+    const p = power[i];
+    if (p >= power[i - 1] && p >= power[i + 1] && p >= avg * 4.5) {
+      peaks.push({ i, p });
+    }
+  }
+  if (peaks.length < 2) return null;
+  peaks.sort((a, b) => b.p - a.p);
+  const strongest = peaks[0];
+  if (strongest.p < avg * 8) return null;
+  let second = null;
+  for (let k = 1; k < peaks.length; k++) {
+    const pk = peaks[k];
+    const sep = Math.abs(pk.i - strongest.i) * binHz;
+    if (sep < 55 || sep > 1100) continue;
+    if (pk.p < avg * 6) break;
+    if (!second || pk.p > second.p) second = pk;
+  }
+  if (!second) return null;
+  const centroid = (idx) => {
+    let sw = 0;
+    let sf = 0;
+    for (let i = Math.max(1, idx - 2); i <= Math.min(power.length - 2, idx + 2); i++) {
+      const w = power[i];
+      if (w > avg * 1.3) {
+        sw += w;
+        sf += w * i;
+      }
+    }
+    return sw > 0 ? (sf / sw) * binHz : idx * binHz;
+  };
+  const f1 = centroid(strongest.i);
+  const f2 = centroid(second.i);
+  if (!Number.isFinite(f1) || !Number.isFinite(f2)) return null;
+  return { lo: Math.min(f1, f2), hi: Math.max(f1, f2) };
+}
+
 function rttyAutoDetect() {
   const st = rttyState;
   if (!st.autoTone) return;
-  const pair = fskAutoPairFromHist(st.freqHist, 55, 1100);
-  st.freqHist.fill(0);
+  const power = autoSpectrum(st);
+  if (!power) return;
+  const binHz = st.sampleRate / AUTO_FFT_SIZE;
+  const pair = fskSpectrumPair(power, binHz);
   if (!pair) return;
   const mark = st.markHz <= st.spaceHz ? pair.lo : pair.hi;
   const space = st.markHz <= st.spaceHz ? pair.hi : pair.lo;
   st.markHz = Math.round(mark);
   st.spaceHz = Math.round(space);
+  rttyConfigureMatched(false);
   const mi = $('rttyMarkInput');
   const si = $('rttySpaceInput');
   if (mi) mi.value = st.markHz;
@@ -6786,35 +7005,13 @@ function rttyDecodeChar() {
 function rttyAfcDetect() {
   const st = rttyState;
   if (!st.afc) return;
-  const hist = st.afcHist;
-  const centroidNear = (freq) => {
-    const c = Math.round(freq - 300);
-    const lo = Math.max(0, c - 45);
-    const hi = Math.min(hist.length - 1, c + 45);
-    let best = -1;
-    let bestV = 0;
-    for (let i = lo; i <= hi; i++) {
-      const v = hist[i] + (i > 0 ? hist[i - 1] : 0) + (i < hist.length - 1 ? hist[i + 1] : 0);
-      if (v > bestV) {
-        bestV = v;
-        best = i;
-      }
-    }
-    if (best < 0 || bestV < 12) return null;
-    let sw = 0;
-    let sf = 0;
-    for (let k = Math.max(0, best - 4); k <= Math.min(hist.length - 1, best + 4); k++) {
-      sw += hist[k];
-      sf += hist[k] * (k + 300);
-    }
-    if (sw < 8) return null;
-    const f = sf / sw;
-    if (Math.abs(f - freq) > 45) return null;
-    return f;
-  };
-  const mF = centroidNear(st.markHz);
-  const sF = centroidNear(st.spaceHz);
-  hist.fill(0);
+  const power = autoSpectrum(st);
+  if (!power) return;
+  const binHz = st.sampleRate / AUTO_FFT_SIZE;
+  const info = fskSpectrumAverage(power, binHz);
+  if (!info) return;
+  const mF = fskSpectrumPeakNear(power, binHz, st.markHz, 45, info.avg);
+  const sF = fskSpectrumPeakNear(power, binHz, st.spaceHz, 45, info.avg);
   if (mF == null && sF == null) return;
   const deltaM = mF != null ? mF - st.markHz : null;
   const deltaS = sF != null ? sF - st.spaceHz : null;
@@ -6824,6 +7021,7 @@ function rttyAfcDetect() {
   if (Math.abs(delta) < 0.25) return;
   st.markHz = Math.max(200, Math.min(5000, Math.round((st.markHz + delta) * 10) / 10));
   st.spaceHz = Math.max(200, Math.min(5000, Math.round((st.spaceHz + delta) * 10) / 10));
+  rttyConfigureMatched(false);
   const mi = $('rttyMarkInput');
   const si = $('rttySpaceInput');
   if (mi) mi.value = Math.round(st.markHz);
@@ -6856,8 +7054,14 @@ function rttyUartUpdate(t, line) {
       st.nextSample += bitMs;
     }
     if (st.bitIndex >= 5) {
+      st.uartState = 3;
+      st.nextSample = st.startTime + bitMs * 6.5;
+    }
+  } else if (st.uartState === 3) {
+    if (t >= st.nextSample) {
+      /* A valid RTTY character always has a mark stop bit. */
+      if (line === 1) rttyDecodeChar();
       st.uartState = 0;
-      rttyDecodeChar();
     }
   }
   st.prevLine = line;
@@ -6867,64 +7071,59 @@ function rttyProcessSample(x, t) {
   const st = rttyState;
   st.dc += (x - st.dc) * 0.0005;
   const y = x - st.dc;
-  const a = Math.abs(y);
-  if (a > st.amp) st.amp = a;
-  else st.amp *= 0.99995;
-  const thr = Math.max(st.amp * 0.25, 0.003);
+  st.broadPower += (y * y - st.broadPower) * st.broadAlpha;
 
-  if (st.sign < 0) {
-    if (y > thr) {
-      const prev = st.prevY;
-      const denom = y - prev;
-      const dt = 1000 / st.sampleRate;
-      const tCross = Math.abs(denom) > 1e-12 ? t - dt * y / denom : t;
-      if (st.lastCrossTime >= 0) {
-        const period = tCross - st.lastCrossTime;
-        if (period > 0.15 && period < 6) {
-          const f = 1000 / period;
-          st.freq = f;
-          st.freqSmoothed += (f - st.freqSmoothed) * 0.45;
-        }
-      }
-      st.lastCrossTime = tCross;
-      st.sign = 1;
-    }
-  } else if (y < -thr) {
-    st.sign = -1;
-  }
-  st.prevY = y;
+  const cm = Math.cos(st.markPhase);
+  const sm = Math.sin(st.markPhase);
+  st.markPhase += st.markStep;
+  if (st.markPhase >= 2 * Math.PI) st.markPhase -= 2 * Math.PI;
+  const cs = Math.cos(st.spacePhase);
+  const ss = Math.sin(st.spacePhase);
+  st.spacePhase += st.spaceStep;
+  if (st.spacePhase >= 2 * Math.PI) st.spacePhase -= 2 * Math.PI;
 
-  const valid = st.lastCrossTime >= 0 && (t - st.lastCrossTime) < 8 && st.amp > 0.003;
-  if (st.autoTone && valid) {
-    st.histTick++;
-    if (st.histTick >= 64) {
-      st.histTick = 0;
-      const fh = st.freqSmoothed;
-      if (fh >= 300 && fh < 3500) {
-        st.freqHist[Math.floor((fh - 300) / 5)]++;
-      }
-    }
+  const mr = y * cm;
+  const mi = -y * sm;
+  const sr = y * cs;
+  const si = -y * ss;
+
+  const pos = st.mfPos;
+  if (st.mfFilled >= st.mfLen) {
+    st.sumMr -= st.mfMr[pos];
+    st.sumMi -= st.mfMi[pos];
+    st.sumSr -= st.mfSr[pos];
+    st.sumSi -= st.mfSi[pos];
   }
-  if (st.afc && valid) {
-    st.afcTick++;
-    if (st.afcTick >= 24) {
-      st.afcTick = 0;
-      const bin = Math.round(st.freqSmoothed - 300);
-      if (bin >= 0 && bin < st.afcHist.length) st.afcHist[bin]++;
-    }
-  }
+  st.mfMr[pos] = mr;
+  st.mfMi[pos] = mi;
+  st.mfSr[pos] = sr;
+  st.mfSi[pos] = si;
+  st.sumMr += mr;
+  st.sumMi += mi;
+  st.sumSr += sr;
+  st.sumSi += si;
+  st.mfPos = (pos + 1) % st.mfLen;
+  if (st.mfFilled < st.mfLen) st.mfFilled++;
+  if (st.mfFilled < st.mfLen) return;
+
+  const markP = st.sumMr * st.sumMr + st.sumMi * st.sumMi;
+  const spaceP = st.sumSr * st.sumSr + st.sumSi * st.sumSi;
+  const toneAmp = (2 * Math.sqrt(Math.max(markP, spaceP))) / st.mfLen;
+  const rms = Math.sqrt(Math.max(st.broadPower, 1e-12));
+  st.tonePurity = toneAmp / rms;
+  const signalOk = st.tonePurity >= 0.38 && toneAmp > 0.001;
+  st.signalOk = signalOk;
+
   let line = 1;
-  if (valid) {
-    const f = st.freqSmoothed;
-    const dMark = Math.abs(f - st.markHz);
-    const dSpace = Math.abs(f - st.spaceHz);
-    const shift = Math.abs(st.spaceHz - st.markHz);
-    if (Math.min(dMark, dSpace) <= Math.max(shift, 250)) {
-      line = dMark <= dSpace ? 1 : 0;
-      if (st.invert) line = line ? 0 : 1;
-    }
+  if (signalOk) {
+    line = markP >= spaceP ? 1 : 0;
+    if (st.invert) line = line ? 0 : 1;
   }
-  rttyUartUpdate(t, line);
+  st.line = line;
+  /* The one-bit matched window ending at t is centred at t - bit/2; delay
+     the UART clock by the same amount so edges line up with the symbol. */
+  const tDelayed = t - st.bitMs / 2;
+  if (tDelayed >= 0) rttyUartUpdate(tDelayed, line);
 }
 
 function rttyProcessBlock(block) {
@@ -6949,6 +7148,7 @@ function rttyAudioProcess(e) {
   for (let i = 0; i < n; i++) {
     block[i] = (inL[i] + inR[i]) * 0.5;
   }
+  autoPushRing(st, block, n);
   rttyProcessBlock(block);
   st.histBlocks++;
   if (st.autoTone && (st.histBlocks % 48) === 0) rttyAutoDetect();
@@ -6985,22 +7185,13 @@ async function startRtty() {
     st.sampleRate = ctx.sampleRate;
     st.timeMs = 0;
     st.dc = 0;
-    st.amp = 0.01;
-    st.sign = 1;
-    st.prevY = 0;
-    st.lastCrossTime = -1;
-    st.freq = 700;
-    st.freqSmoothed = 700;
-    st.uartState = 0;
-    st.bitIndex = 0;
-    st.prevLine = 1;
     st.fig = false;
-    st.freqHist.fill(0);
-    st.afcHist.fill(0);
-    st.afcTick = 0;
-    st.histTick = 0;
+    st.ringPos = 0;
+    st.ringFilled = 0;
+    st.ring.fill(0);
     st.histBlocks = 0;
     rttyReadControls();
+    setNarrowPitchValue((st.markHz + st.spaceHz) / 2, true);
 
     const source = ctx.createMediaStreamSource(stream);
     const processor = ctx.createScriptProcessor(RTTY_BLOCK, 2, 1);
@@ -7091,6 +7282,12 @@ const pskState = {
   zeroGain: null,
   sampleRate: 48000,
   blockBuf: new Float32Array(PSK_BLOCK),
+  dc: 0,
+  broadPower: 0,
+  broadAlpha: 0.0013,
+  tonePurity: 0,
+  signalOk: false,
+  lastSignalTime: -1000,
   centerHz: 1000,
   autoTone: true,
   afc: true,
@@ -7145,6 +7342,7 @@ function pskReadControls() {
   st.invert = $('pskInvert').checked;
   st.ncoStep = 2 * Math.PI * st.centerHz / st.sampleRate;
   st.lpAlpha = 1 - Math.exp(-2 * Math.PI * 80 / st.sampleRate);
+  st.broadAlpha = 1 - Math.exp(-2 * Math.PI * 10 / st.sampleRate);
 }
 
 function pskDescribe() {
@@ -7317,15 +7515,19 @@ function pskProcessD(d, t, dt) {
 
 function pskProcessSample(x, t, dt) {
   const st = pskState;
+  st.dc += (x - st.dc) * 0.0005;
+  const xa = x - st.dc;
+  st.broadPower += (xa * xa - st.broadPower) * st.broadAlpha;
+
   const c = Math.cos(st.ncoPhase);
   const s = Math.sin(st.ncoPhase);
   st.ncoPhase += st.ncoStep;
   if (st.ncoPhase >= 2 * Math.PI) st.ncoPhase -= 2 * Math.PI;
 
   const a = st.lpAlpha;
-  st.lpI1 += (x * c - st.lpI1) * a;
+  st.lpI1 += (xa * c - st.lpI1) * a;
   st.lpI2 += (st.lpI1 - st.lpI2) * a;
-  st.lpQ1 += (-x * s - st.lpQ1) * a;
+  st.lpQ1 += (-xa * s - st.lpQ1) * a;
   st.lpQ2 += (st.lpQ1 - st.lpQ2) * a;
   const i = st.lpI2;
   const q = st.lpQ2;
@@ -7334,6 +7536,30 @@ function pskProcessSample(x, t, dt) {
   st.ringQ[st.ringPos] = q;
   st.ringPos = (st.ringPos + 1) % PSK_RING_SIZE;
   st.sampleCount++;
+
+  /* The narrow 80 Hz I/Q filter holds a real PSK carrier at about 0.7 of
+     the broadband RMS and noise around 0.1; use that ratio as a
+     level-independent squelch so noise never locks the bit clock. */
+  const mag = Math.hypot(i, q);
+  const rms = Math.sqrt(Math.max(st.broadPower, 1e-12));
+  const purity = mag / rms;
+  st.tonePurity = purity;
+  const signalOk = purity >= 0.2 && mag > 0.0005;
+  if (signalOk) {
+    st.signalOk = true;
+    st.lastSignalTime = t;
+  } else if (!(st.signalOk && (t - st.lastSignalTime) < 35)) {
+    /* Keep the bit clock through the short amplitude dip of a PSK phase
+       reversal, but drop it quickly when the carrier really disappears. */
+    if (st.signalOk || st.locked) {
+      st.locked = false;
+      st.varicode = 0;
+      st.zeroShift = 0;
+      st.prevD = 0;
+    }
+    st.signalOk = false;
+    return;
+  }
 
   const delay = st.sampleRate / 31.25;
   if (st.sampleCount > delay + 2) {
@@ -7408,6 +7634,11 @@ async function startPsk() {
     const st = pskState;
     st.sampleRate = ctx.sampleRate;
     st.timeMs = 0;
+    st.dc = 0;
+    st.broadPower = 0;
+    st.tonePurity = 0;
+    st.signalOk = false;
+    st.lastSignalTime = -1000;
     st.ncoPhase = 0;
     st.lpI1 = 0;
     st.lpI2 = 0;
@@ -7428,6 +7659,7 @@ async function startPsk() {
     st.blockCount = 0;
     st.ring.fill(0);
     pskReadControls();
+    setNarrowPitchValue(st.centerHz, true);
 
     const source = ctx.createMediaStreamSource(stream);
     const processor = ctx.createScriptProcessor(PSK_BLOCK, 2, 1);
@@ -10346,6 +10578,7 @@ const wfState = {
   bufferCtx: null,
   wfImageData: null,
   rowTimes: null,
+  hoverX: null,
   drawScheduled: false,
 };
 
@@ -10429,13 +10662,33 @@ function wfColor(v) {
   return [r, g, b];
 }
 
-function wfEnsureBuffers() {
+function updateBottomSplitHeight() {
+  const split = document.querySelector('.bottom-split');
+  if (!split) return;
+  if (window.innerWidth <= 900) {
+    split.style.setProperty('--bottom-panel-h', '604px');
+    return;
+  }
+  const total = split.clientWidth;
+  if (!total) return;
+  const gap = 12;
+  const h = Math.max(320, Math.round((total - gap) * 0.82 / 2));
+  split.style.setProperty('--bottom-panel-h', h + 'px');
+}
+
+function wfEnsureBuffers(forceResize) {
   const st = wfState;
   const canvas = $('wfCanvas');
   if (!canvas) return false;
-  if (!canvas.clientWidth || !canvas.clientHeight) return false;
-  const cw = Math.max(320, Math.floor(canvas.clientWidth));
-  const ch = Math.max(160, Math.floor(canvas.clientHeight));
+  if (!forceResize && st.canvasW > 0 && st.canvasH > 0 && st.bufferCanvas && st.wfImageData && st.levels) return true;
+  const host = canvas.parentElement || canvas;
+  const hostW = host.clientWidth || canvas.clientWidth;
+  const hostH = host.clientHeight || canvas.clientHeight;
+  if (!hostW || !hostH) return false;
+  if (canvas.style.width !== '100%') canvas.style.width = '100%';
+  if (canvas.style.height !== '100%') canvas.style.height = '100%';
+  const cw = Math.max(320, Math.floor(hostW));
+  const ch = Math.max(160, Math.floor(hostH));
   if (canvas.width !== cw || canvas.height !== ch) {
     canvas.width = cw;
     canvas.height = ch;
@@ -10459,6 +10712,30 @@ function wfEnsureBuffers() {
     if (!st.levels || st.levels.length !== cw) st.levels = new Float32Array(cw);
   }
   return true;
+}
+
+let wfResizeTimer = null;
+function wfResizeCanvas() {
+  const st = wfState;
+  if (!st.running) return;
+  const canvas = $('wfCanvas');
+  if (!canvas || !canvas.clientWidth || !canvas.clientHeight) return;
+  st.canvasW = 0;
+  st.canvasH = 0;
+  st.wfH = 0;
+  st.specH = 0;
+  if (wfEnsureBuffers(true)) wfDraw();
+}
+
+function wfSetHoverFromEvent(e) {
+  const st = wfState;
+  const canvas = $('wfCanvas');
+  if (!canvas || !canvas.width) return;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width) return;
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  st.hoverX = Math.max(0, Math.min(canvas.width - 1, x));
+  wfScheduleDraw();
 }
 
 function wfDraw() {
@@ -10515,6 +10792,51 @@ function wfDraw() {
 
   wfDrawSlotMarkers(ctx, w, specH, wfH, st);
   wfDrawDecodeOverlays(ctx, w, specH, wfH, st);
+  wfDrawHoverCursor(ctx, w, specH, wfH, st);
+}
+
+function wfDrawHoverCursor(ctx, w, specH, wfH, st) {
+  if (st.hoverX == null || st.maxFreq <= 0) return;
+  const hx = Math.max(0, Math.min(w - 1, st.hoverX));
+  const freq = (hx / Math.max(1, w - 1)) * st.maxFreq;
+  const x = Math.round(hx) + 0.5;
+  const top = 0;
+  const bottom = specH + wfH;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 210, 63, 0.85)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(x, top);
+  ctx.lineTo(x, bottom);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ffd23f';
+  ctx.beginPath();
+  ctx.moveTo(x, top + 7);
+  ctx.lineTo(x - 4, top);
+  ctx.lineTo(x + 4, top);
+  ctx.closePath();
+  ctx.fill();
+  const text = freq >= 1000 ? `${(freq / 1000).toFixed(3)} kHz` : `${freq.toFixed(0)} Hz`;
+  ctx.font = 'bold 11px Consolas, monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  const tw = ctx.measureText(text).width;
+  const boxW = tw + 10;
+  const boxH = 17;
+  let bx = hx + 7;
+  if (bx + boxW > w - 2) bx = hx - boxW - 7;
+  bx = Math.max(2, Math.min(w - boxW - 2, bx));
+  const by = top + 7;
+  ctx.fillStyle = 'rgba(5, 8, 11, 0.88)';
+  ctx.fillRect(bx, by, boxW, boxH);
+  ctx.strokeStyle = 'rgba(255, 210, 63, 0.9)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
+  ctx.fillStyle = '#ffd23f';
+  ctx.fillText(text, bx + 5, by + 2);
+  ctx.restore();
 }
 
 function wfUtcHms(ms) {
@@ -11518,7 +11840,7 @@ function switchLeftTab(tab) {
   $('btnLeftTabWf').classList.toggle('active', tab === 'waterfall');
   $('btnLeftTabLog').classList.toggle('active', tab === 'log');
   if (tab === 'waterfall' && wfState.running) {
-    wfEnsureBuffers();
+    wfResizeCanvas();
   }
 }
 
@@ -11654,6 +11976,12 @@ window.addEventListener('resize', () => {
   try {
     if ($('imageGalleryModal') && $('imageGalleryModal').style.display !== 'none' && galleryState.zoom == null) galleryApplyZoom();
   } catch (_) {}
+  try { updateBottomSplitHeight(); } catch (_) {}
+  if (wfResizeTimer) clearTimeout(wfResizeTimer);
+  wfResizeTimer = setTimeout(() => {
+    wfResizeTimer = null;
+    try { wfResizeCanvas(); } catch (_) {}
+  }, 120);
 });
 $('btnSstvStart').addEventListener('click', startSstv);
 $('btnSstvStop').addEventListener('click', stopSstv);
@@ -11718,6 +12046,13 @@ galleryUpdateCounts();
 galleryLoadFromDb();
 $('btnWfStart').addEventListener('click', startWaterfall);
 $('btnWfStop').addEventListener('click', stopWaterfall);
+$('wfCanvas').addEventListener('pointermove', wfSetHoverFromEvent);
+$('wfCanvas').addEventListener('pointerdown', wfSetHoverFromEvent);
+$('wfCanvas').addEventListener('pointerleave', () => {
+  if (wfState.hoverX == null) return;
+  wfState.hoverX = null;
+  wfScheduleDraw();
+});
 ['wfMarkFt8', 'wfMarkWspr', 'wfOverlayDecode'].forEach((id) => {
   $(id).addEventListener('change', () => {
     if (wfState.bufferCanvas) wfDraw();
@@ -11728,6 +12063,7 @@ $('wfRangeSelect').addEventListener('change', wfApplyControls);
 $('wfGain').addEventListener('input', wfApplyControls);
 
 bindEvents();
+updateBottomSplitHeight();
 render();
 log('sys', '页面已加载。请点击“连接串口”，在弹窗中选择 TEF668x 串口设备。');
 
