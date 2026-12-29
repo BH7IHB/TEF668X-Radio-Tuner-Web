@@ -105,7 +105,7 @@
   .meter-tip { position: absolute; z-index: 7; pointer-events: none; display: none; padding: 1px 5px; font-size: 10px; font-family: Consolas, "Courier New", monospace; color: #ffd23f; background: rgba(5,8,11,.92); border: 1px solid rgba(255,210,63,.85); border-radius: 3px; white-space: nowrap; transform: translateX(-50%); }
   .signal-bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent2), var(--accent), var(--ok)); transition: width .15s; }
   .scan-chart-wrap { position: relative; margin-top: 6px; background: #0b1015; border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px 14px; }
-  #scanChart { display: block; width: 100%; height: 209px; cursor: grab; user-select: none; }
+  #scanChart { display: block; width: 100%; height: 235px; cursor: grab; user-select: none; }
   #scanChart.scan-dragging { cursor: grabbing; }
   .scan-zoom-controls { position: absolute; top: 6px; right: 8px; z-index: 4; display: flex; gap: 4px; }
   .scan-zoom-controls button { padding: 2px 6px !important; font-size: 11px !important; background: rgba(11,16,21,.88) !important; }
@@ -550,11 +550,10 @@
         <label style="min-width:auto">带宽</label>
         <select id="scanBwSelect" style="width:150px;flex:0 0 150px"></select>
         <label style="min-width:auto;color:var(--text)"><input type="checkbox" id="chkScanRepeat"> 重复</label>
-        <label style="min-width:auto;color:var(--text)" title="重复扫频时保留每个频率的历史最大值"><input type="checkbox" id="chkScanMaxHold"> 最大值保持</label>
+        <label style="min-width:auto;color:var(--text)" title="多次扫频时保留每个频率的历史最大值"><input type="checkbox" id="chkScanMaxHold"> 最大值保持</label>
         <button id="btnScanStart" class="primary small">开始 S</button>
         <button id="btnScanStop" class="small" disabled>停止 x</button>
       </div>
-      <div class="progress"><div id="scanProgress"></div></div>
       <div class="scan-chart-wrap">
         <canvas id="scanChart"></canvas>
         <div id="scanScale" class="scan-chart-scale"></div>
@@ -1279,7 +1278,7 @@ const I18N_EN_EXACT = {
   '结束 kHz': 'End kHz',
   '重复': 'Repeat',
   '最大值保持': 'Max Hold',
-  '重复扫频时保留每个频率的历史最大值': 'Keep the maximum value of each frequency across repeated sweeps',
+  '多次扫频时保留每个频率的历史最大值': 'Keep the maximum value of each frequency across multiple sweeps',
   '开始 S': 'Start S',
   '停止 x': 'Stop x',
   '调到峰值': 'Tune to Peak',
@@ -1800,6 +1799,7 @@ const state = {
   scanMaxHold: false,
   scanRoundCount: 0,
   scanPointMap: new Map(),
+  scanDataMode: null,
   scanViewFrom: null,
   scanViewTo: null,
   scanHoverFreq: null,
@@ -2104,7 +2104,6 @@ function applyScanDefaults(mode) {
   $('scanStep').value = d.step;
   if (!state.scanActive) {
     scanClearData();
-    $('scanProgress').style.width = '0%';
     setScanStatus(`未扫描。当前模式 ${MODE_NAMES[mode] ?? '?'}，默认范围 ${d.from}–${d.to} kHz，步进 ${d.step} kHz。`);
     updateScanUI();
     scheduleScanDraw();
@@ -2185,15 +2184,9 @@ function scanZoomBy(factor, anchorRatio) {
 function toggleScanMaxHold() {
   const cb = $('chkScanMaxHold');
   state.scanMaxHold = !!(cb && cb.checked);
-  if (!state.scanMaxHold) {
-    scanClearData();
-    $('scanProgress').style.width = '0%';
-    updateScanUI();
-    scheduleScanDraw();
-  }
   setScanStatus(state.scanMaxHold
-    ? '已开启最大值保持：重复扫频时保留每个频率的历史最大值。'
-    : '已关闭最大值保持，扫描数据已清除。');
+    ? '已开启最大值保持：多次扫频时保留每个频率的历史最大值。'
+    : '已关闭最大值保持：当前扫频数据保留，下次扫描前清除。');
 }
 
 function updateScanUI() {
@@ -2216,7 +2209,7 @@ function drawScanChart() {
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth || 300;
-  const h = canvas.clientHeight || 209;
+  const h = canvas.clientHeight || 235;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
@@ -2490,13 +2483,13 @@ function handleLine(raw) {
     case 'U': {
       if (args === 'B') {
         state.scanActive = true;
-        const keepMax = state.scanMaxHold && state.scanRepeat && state.scanPoints.length > 0;
+        const keepMax = state.scanMaxHold && state.scanPoints.length > 0;
         if (keepMax) {
           state.scanRoundCount = 0;
         } else {
           scanClearData();
         }
-        $('scanProgress').style.width = '0%';
+        state.scanDataMode = state.mode;
         updateScanUI();
         setScanStatus(`扫描中...${keepMax ? '（最大值保持）' : ''} 模式 ${MODE_NAMES[state.mode] ?? '?'}：${state.scanFrom}–${state.scanTo} kHz，步进 ${state.scanStep} kHz`);
         drawScanChart();
@@ -2507,10 +2500,10 @@ function handleLine(raw) {
         if (state.scanPoints.length) {
           const p = state.scanPeak;
           const peakText = p ? `，峰值 ${scanFreqText(p.f)} / ${p.r.toFixed(2)} dBf` : '';
-          const holdText = state.scanMaxHold && state.scanRepeat ? `，最大值保持 ${state.scanPoints.length} 点` : '';
+          const holdText = state.scanMaxHold ? `，最大值保持 ${state.scanPoints.length} 点` : '';
           const msg = state.scanRepeat
             ? `本轮扫描完成: ${roundN} 点${holdText}${peakText}`
-            : `扫描完成: ${state.scanPoints.length} 点${peakText}`;
+            : `扫描完成: ${roundN} 点${holdText}${peakText}`;
           setScanStatus(msg);
           if (!state.scanRepeat) log('sys', msg);
         } else {
@@ -2523,7 +2516,7 @@ function handleLine(raw) {
         const r = parseFloat(parts[1]);
         if (Number.isFinite(f) && Number.isFinite(r)) {
           state.scanRoundCount++;
-          if (state.scanMaxHold && state.scanRepeat) {
+          if (state.scanMaxHold) {
             let pt = state.scanPointMap.get(f);
             if (pt) {
               if (r > pt.r) pt.r = r;
@@ -2541,9 +2534,7 @@ function handleLine(raw) {
           const total = state.scanTo >= state.scanFrom && state.scanStep > 0
             ? Math.floor((state.scanTo - state.scanFrom) / state.scanStep) + 1
             : state.scanPoints.length;
-          const pct = Math.min(100, state.scanRoundCount / Math.max(1, total) * 100);
-          $('scanProgress').style.width = pct.toFixed(1) + '%';
-          const holdInfo = state.scanMaxHold && state.scanRepeat ? `，最大值 ${state.scanPoints.length} 点` : '';
+          const holdInfo = state.scanMaxHold ? `，最大值 ${state.scanPoints.length} 点` : '';
           setScanStatus(`扫描中: ${scanFreqText(f)} / ${r.toFixed(2)} dBf（${state.scanRoundCount}/${Math.max(1, total)} 点${holdInfo}）`);
           updateScanUI();
           scheduleScanDraw();
@@ -2915,14 +2906,24 @@ async function startScan() {
     return;
   }
   const bw = $('scanBwSelect').value || '0';
+  const prevFrom = Number(state.scanFrom);
+  const prevTo = Number(state.scanTo);
+  const prevStep = Number(state.scanStep);
+  const keepMax = state.scanMaxHold && state.scanPoints.length > 0 &&
+    from === prevFrom && to === prevTo && step === prevStep &&
+    state.scanDataMode === state.mode;
   state.scanFrom = from;
   state.scanTo = to;
   state.scanStep = step;
   state.scanRepeat = $('chkScanRepeat').checked;
   state.scanActive = true;
-  scanClearData();
-  $('scanProgress').style.width = '0%';
-  setScanStatus(`正在启动扫描（${MODE_NAMES[state.mode] ?? '?'}）：${from}–${to} kHz，步进 ${step} kHz...`);
+  if (keepMax) {
+    state.scanRoundCount = 0;
+  } else {
+    scanClearData();
+  }
+  state.scanDataMode = state.mode;
+  setScanStatus(`正在启动扫描（${MODE_NAMES[state.mode] ?? '?'}）${keepMax ? '（最大值保持）' : ''}：${from}–${to} kHz，步进 ${step} kHz...`);
   updateScanUI();
   scheduleScanDraw();
   await sendCommand('Sa' + from);
