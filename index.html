@@ -365,8 +365,8 @@
         <span class="hint" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">W200 时生效（CW 建议 700，RTTY 取 Mark/Space 中点）</span>
       </div>
       <div class="check-row">
-        <label><input type="checkbox" id="chkEq"> EQ (G1)</label>
-        <label><input type="checkbox" id="chkMph"> MphSuppression (G2)</label>
+        <label><input type="checkbox" id="chkEq"> FM 信道均衡 (G1)</label>
+        <label><input type="checkbox" id="chkMph"> FM 多径抑制 (G2)</label>
         <label><input type="checkbox" id="chkNr"> NR 降噪 (G3)</label>
       </div>
       <div class="hint">发送 G&lt;EQ&gt;&lt;MPH&gt;&lt;NR&gt;，默认 NR 关闭。</div>
@@ -1050,6 +1050,8 @@ const I18N_EN_EXACT = {
   'SSB / 降噪': 'SSB / Noise',
   '慢速 L0': 'Slow L0',
   '快速 L1': 'Fast L1',
+  'FM 信道均衡 (G1)': 'FM Channel Equalizer (G1)',
+  'FM 多径抑制 (G2)': 'FM Multipath Suppression (G2)',
   'NR 降噪 (G3)': 'NR (G3)',
   '发送 G<EQ><MPH><NR>，默认 NR 关闭。': 'Sends G<EQ><MPH><NR>; NR is off by default.',
   '音频 / 其他': 'Audio / Other',
@@ -1763,22 +1765,26 @@ function getScanStepKHz() {
   return state.scanStep > 0 ? state.scanStep : 1;
 }
 
-/* 按当前扫频步进取整到扫描网格 */
+/* 按调谐设置的步进取整频率指示，不使用扫频步进 */
 function snapScanFrequency(freq) {
-  const step = getScanStepKHz();
+  const step = Math.max(1, Number(state.tuneStep) || 1);
   const base = Number(state.scanFrom) || 0;
   const max = Number(state.scanTo) || base;
-  let k = Math.round((freq - base) / step);
-  const maxK = Math.max(0, Math.floor((max - base) / step));
-  k = Math.max(0, Math.min(maxK, k));
-  return base + k * step;
+  let snapped = Math.round(freq / step) * step;
+  snapped = Math.max(base, Math.min(max, snapped));
+  return snapped;
 }
 
-/* 频谱标记上的频率文字，精度随当前步进变化 */
+/* 频谱标记上的频率文字，精度随调谐步进变化 */
 function scanMarkerFreqText(khz) {
   if (khz >= 1000) {
-    const step = getScanStepKHz();
-    const decimals = step >= 1000 ? 0 : (step >= 100 ? 1 : (step >= 10 ? 2 : 3));
+    const stepKHz = Math.max(1, Number(state.tuneStep) || 1);
+    let decimals = 0;
+    while (decimals < 3) {
+      const scaled = stepKHz / 1000 * Math.pow(10, decimals);
+      if (Math.abs(scaled - Math.round(scaled)) < 1e-6) break;
+      decimals++;
+    }
     return (khz / 1000).toFixed(decimals);
   }
   return String(Math.round(khz));
@@ -2679,6 +2685,10 @@ function bindEvents() {
   $('stepSelect').addEventListener('change', (e) => {
     state.tuneStep = Number(e.target.value) || 1;
     $('stepDisplay').textContent = state.tuneStep;
+    if (state.scanHoverFreq !== null) {
+      state.scanHoverFreq = snapScanFrequency(state.scanHoverFreq);
+      scheduleScanDraw();
+    }
   });
   $('btnFreqUp').addEventListener('click', () => changeFreq(state.tuneStep));
   $('btnFreqDown').addEventListener('click', () => changeFreq(-state.tuneStep));
@@ -4360,7 +4370,7 @@ function cwAddMark(durationMs) {
   if (!cwState.charMarks) cwState.charMarks = [];
   cwState.charMarks.push(durationMs);
   if (cwState.charMarks.length > 16) cwState.charMarks.shift();
-  if (durationMs < dit * 0.35) return;
+  if (durationMs < dit * 0.35 || durationMs > 2000) return;
   cwState.elements += (durationMs < dit * 2.0) ? '.' : '-';
 }
 
