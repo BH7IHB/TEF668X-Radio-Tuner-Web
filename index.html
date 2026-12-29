@@ -3979,9 +3979,13 @@ const cwState = {
   afc: true,
   autoWpm: true,
   afcOffset: 0,
+  toneAnchor: 700,
+  lastActiveMs: 0,
   markDurs: [],
   gapDurs: [],
   wpmDirty: 0,
+  wpmStable: 0,
+  charMarks: [],
   wpm: 20,
   ditMs: 60,
   hann: null,
@@ -4078,6 +4082,7 @@ function cwDetectTone() {
       : cwState.toneFreq + (bestFreq - cwState.toneFreq) * 0.35;
     if (Math.abs(newTone - cwState.toneFreq) >= 1) {
       cwState.toneFreq = Math.max(300, Math.min(1500, newTone));
+      cwState.toneAnchor = cwState.toneFreq;
       cwRebuildTone();
       const el = $('cwTone');
       if (el) el.value = Math.round(cwState.toneFreq);
@@ -4088,6 +4093,8 @@ function cwDetectTone() {
 function cwAfcTick() {
   const st = cwState;
   if (!st.afc || st.ringFilled < st.ring.length) return;
+  if (!(st.lastActiveMs > 0 && st.timeMs - st.lastActiveMs <= 140)) return;
+  if (st.peak < Math.max(st.noiseFloor * 2.5, 0.004)) return;
   const len = st.ring.length;
   const ring = st.ring;
   const scratch = st.scratch;
@@ -4129,10 +4136,13 @@ function cwAfcTick() {
   const detected = freqs[bestI] + delta * step;
   const diff = detected - st.toneFreq;
   if (Math.abs(diff) > 42) return;
-  const newTone = Math.max(250, Math.min(1600, st.toneFreq + diff * 0.25));
-  if (Math.abs(newTone - st.toneFreq) < 0.15) return;
-  st.toneFreq = newTone;
-  st.afcOffset = (st.afcOffset || 0) + (newTone - center);
+  let adjust = diff * 0.2;
+  adjust = Math.max(-0.8, Math.min(0.8, adjust));
+  const anchor = st.toneAnchor || center;
+  const newTone = Math.max(anchor - 50, Math.min(anchor + 50, center + adjust));
+  if (Math.abs(newTone - st.toneFreq) < 0.12) return;
+  st.toneFreq = Math.max(250, Math.min(1600, newTone));
+  st.afcOffset = (st.afcOffset || 0) + (st.toneFreq - center);
   cwRebuildTone();
   const el = $('cwTone');
   if (el) el.value = Math.round(st.toneFreq);
@@ -4142,7 +4152,15 @@ function cwEstimateWpm() {
   const st = cwState;
   const marks = st.markDurs;
   const gaps = st.gapDurs;
-  if (marks.length + gaps.length < 8) return;
+  const sampleCount = marks.length + gaps.length;
+  if (sampleCount < 3 || marks.length < 2) return;
+  if (sampleCount < 4) {
+    let mn = Infinity;
+    let mx = 0;
+    for (const v of marks) { if (v < mn) mn = v; if (v > mx) mx = v; }
+    for (const v of gaps) { if (v < mn) mn = v; if (v > mx) mx = v; }
+    if (!(mn > 0) || mx / mn < 1.7) return;
+  }
   const candidates = [];
   for (const m of marks) {
     for (const u of [1, 3]) {
@@ -4185,16 +4203,36 @@ function cwEstimateWpm() {
   }
   const maxScore = marks.length * 2 + gaps.length;
   const conf = bestScore / Math.max(1, maxScore);
-  if (conf < 0.35 || bestScore < 6) return;
-  const alpha = conf > 0.65 ? 0.6 : 0.35;
-  const newDit = st.ditMs + (bestD - st.ditMs) * alpha;
+  if (conf < 0.45 || bestScore < 4) return;
   const oldWpm = st.wpm;
+  const targetDit = Math.max(20, Math.min(240, bestD));
+  const targetWpm = 1200 / targetDit;
+  const acquiring = !st.wpmStable;
+  if (acquiring && conf < 0.5) return;
+  const ratio = targetDit / st.ditMs;
+  if ((ratio > 1.8 || ratio < 0.55) && conf < (acquiring ? 0.5 : 0.6)) return;
+  let alpha;
+  if (acquiring) {
+    alpha = 0.85;
+  } else if (Math.abs(targetWpm - oldWpm) >= 2 && conf >= 0.6) {
+    alpha = 0.4;
+  } else {
+    alpha = conf > 0.72 ? 0.18 : 0.1;
+  }
+  const newDit = st.ditMs + (targetDit - st.ditMs) * alpha;
   st.ditMs = Math.max(20, Math.min(240, newDit));
-  st.wpm = Math.max(5, Math.min(60, Math.round(1200 / st.ditMs)));
+  const nextWpm = Math.max(5, Math.min(60, Math.round(1200 / st.ditMs)));
+  if (Math.abs(nextWpm - oldWpm) <= 1) {
+    st.wpmStable = Math.min(5, (st.wpmStable || 0) + 1);
+  } else {
+    st.wpmStable = 0;
+  }
+  st.wpm = nextWpm;
+  if (st.charMarks && st.charMarks.length) cwRebuildElements();
   if (st.wpm !== oldWpm) {
     const el = $('cwWpm');
     if (el) el.value = st.wpm;
-    if (Math.abs(st.wpm - oldWpm) >= 2) log('sys', `CW 自动 WPM: ${st.wpm} WPM`);
+    if (Math.abs(st.wpm - oldWpm) >= 3) log('sys', `CW 自动 WPM: ${st.wpm} WPM`);
   }
 }
 
@@ -4224,6 +4262,7 @@ function cwUpdateOutput() {
 function cwFlushChar() {
   const code = cwState.elements;
   cwState.elements = '';
+  cwState.charMarks = [];
   if (!code) return;
   const ch = MORSE_TABLE[code];
   if (ch) {
@@ -4245,8 +4284,21 @@ function cwAddWordSpace() {
   cwUpdateOutput();
 }
 
+function cwRebuildElements() {
+  const dit = cwState.ditMs;
+  let code = '';
+  for (const m of cwState.charMarks || []) {
+    if (m < dit * 0.35) continue;
+    code += (m < dit * 2.0) ? '.' : '-';
+  }
+  cwState.elements = code;
+}
+
 function cwAddMark(durationMs) {
   const dit = cwState.ditMs;
+  if (!cwState.charMarks) cwState.charMarks = [];
+  cwState.charMarks.push(durationMs);
+  if (cwState.charMarks.length > 16) cwState.charMarks.shift();
   if (durationMs < dit * 0.35) return;
   cwState.elements += (durationMs < dit * 2.0) ? '.' : '-';
 }
@@ -4273,15 +4325,17 @@ function cwProcessEnvelope(env, timeMs) {
     if (!cwState.gapStart) return;
     const gap = t - cwState.gapStart;
     const dit = cwState.ditMs;
-    if (!cwState.charFlushed && gap >= dit * 2.0) {
+    if (!cwState.charFlushed && gap >= dit * 2.0 + Math.min(15, dit * 0.22)) {
       cwFlushChar();
       cwState.charFlushed = true;
     }
-    if (!cwState.spaceAdded && gap >= dit * 5.0) {
+    if (!cwState.spaceAdded && gap >= dit * 5.0 + Math.min(20, dit * 0.25)) {
       cwAddWordSpace();
       cwState.spaceAdded = true;
     }
   };
+
+  if (cwState.keyDown) cwState.lastActiveMs = timeMs;
 
   if (!cwState.keyDown) {
     checkGap(timeMs);
@@ -4291,7 +4345,7 @@ function cwProcessEnvelope(env, timeMs) {
     if (!cwState.keyDown) {
       if (cwState.gapStart) {
         const gapDur = timeMs - cwState.gapStart;
-        if (gapDur >= 8 && gapDur <= 2000) {
+        if (gapDur >= 15 && gapDur <= 2000) {
           cwState.gapDurs.push(gapDur);
           if (cwState.gapDurs.length > 48) cwState.gapDurs.shift();
           cwState.wpmDirty++;
@@ -4299,6 +4353,7 @@ function cwProcessEnvelope(env, timeMs) {
         checkGap(timeMs);
       }
       cwState.keyDown = true;
+      cwState.lastActiveMs = timeMs;
       cwState.markStart = timeMs;
       cwState.gapStart = 0;
       cwState.charFlushed = false;
@@ -4307,17 +4362,35 @@ function cwProcessEnvelope(env, timeMs) {
   } else if (env <= offThreshold) {
     if (cwState.keyDown) {
       cwState.keyDown = false;
+      cwState.lastActiveMs = timeMs;
       cwState.gapStart = timeMs;
       cwState.charFlushed = false;
       cwState.spaceAdded = false;
       const markDur = timeMs - cwState.markStart;
-      if (markDur >= 8 && markDur <= 2000) {
+      let fastAdjusted = false;
+      if (markDur >= 15 && markDur <= 2000) {
         cwState.markDurs.push(markDur);
         if (cwState.markDurs.length > 32) cwState.markDurs.shift();
         cwState.wpmDirty++;
+        if (cwState.autoWpm && markDur > cwState.ditMs * 3.6 && markDur >= 3 * cwState.ditMs) {
+          const estDit = Math.max(20, Math.min(240, markDur / 3));
+          if (estDit > cwState.ditMs * 1.22) {
+            const oldWpm = cwState.wpm;
+            cwState.ditMs = estDit;
+            cwState.wpm = Math.max(5, Math.min(60, Math.round(1200 / cwState.ditMs)));
+            cwState.wpmStable = 0;
+            cwState.wpmDirty = 0;
+            fastAdjusted = true;
+            const el = $('cwWpm');
+            if (el) el.value = cwState.wpm;
+            if (Math.abs(cwState.wpm - oldWpm) >= 3) log('sys', `CW 自动 WPM: ${cwState.wpm} WPM`);
+          }
+        }
       }
       cwAddMark(markDur);
-      if (cwState.autoWpm && cwState.wpmDirty >= 8) {
+      if (fastAdjusted) cwRebuildElements();
+      const wpmNeed = cwState.wpmStable ? 16 : 3;
+      if (cwState.autoWpm && cwState.wpmDirty >= wpmNeed) {
         cwState.wpmDirty = 0;
         cwEstimateWpm();
       }
@@ -4386,6 +4459,7 @@ function cwResetDecoder(clearText) {
   cwState.charFlushed = false;
   cwState.spaceAdded = false;
   cwState.elements = '';
+  cwState.charMarks = [];
   cwState.noiseFloor = 0.002;
   cwState.peak = 0.02;
   cwState.threshold = 0.01;
@@ -4395,7 +4469,10 @@ function cwResetDecoder(clearText) {
   cwState.markDurs = [];
   cwState.gapDurs = [];
   cwState.wpmDirty = 0;
+  cwState.wpmStable = 0;
   cwState.afcOffset = 0;
+  cwState.lastActiveMs = 0;
+  cwState.toneAnchor = cwState.toneFreq;
   if (clearText) {
     cwState.text = '';
     cwUpdateOutput();
@@ -4527,6 +4604,8 @@ $('cwTone').addEventListener('change', () => {
   const t = parseInt($('cwTone').value, 10);
   if (!Number.isFinite(t)) return;
   cwState.toneFreq = Math.max(300, Math.min(1500, t));
+  cwState.toneAnchor = cwState.toneFreq;
+  cwState.afcOffset = 0;
   $('cwTone').value = cwState.toneFreq;
   if ($('cwAutoTone').checked) {
     $('cwAutoTone').checked = false;
