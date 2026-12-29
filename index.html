@@ -79,6 +79,8 @@
   .status-panel h2 { margin-bottom: 4px; }
   .status-top { display: flex; align-items: center; gap: 12px; }
   .status-freq { flex: 0 0 auto; min-width: 350px; }
+  .freq-line { display: flex; align-items: center; gap: 8px; }
+  .fav-current-btn { padding: 3px 8px !important; font-size: 12px !important; line-height: 1.1; white-space: nowrap; color: #ffd23f !important; }
   .status-quality { flex: 1; margin-top: 0 !important; gap: 6px; }
   .status-panel .big-freq { font-size: 42px; line-height: 1.05; }
   .status-panel .big-freq .freq-unit { font-size: 16px; }
@@ -134,6 +136,7 @@
     display: flex; align-items: center; justify-content: center; z-index: 100;
   }
   .modal.hidden { display: none; }
+  #favCatModal { z-index: 110; }
   .modal-box {
     width: 520px; max-width: calc(100vw - 24px); background: var(--panel);
     border: 1px solid var(--border); border-radius: 10px; padding: 16px;
@@ -157,7 +160,7 @@
   #aprsMap, #contactMap { position: absolute; inset: 0; background: #0b1015; }
   .aprs-map-hint { margin-top: 3px; }
   .aprs-station-list { flex: 1; min-height: 0; overflow-y: auto; margin-top: 4px; background: #0b1015; border: 1px solid var(--border); border-radius: 6px; font-family: Consolas, monospace; font-size: 12px; }
-  .aprs-station { display: grid; grid-template-columns: 100px 102px 142px 58px 92px 1fr; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #1a242e; cursor: pointer; align-items: center; }
+  .aprs-station { display: grid; grid-template-columns: 24px 100px 102px 142px 58px 92px 1fr; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #1a242e; cursor: pointer; align-items: center; }
   .aprs-country { color: #ffd23f; }
   .aprs-dist { color: #8ecbff; }
   .aprs-msg-toast { position: fixed; top: 14px; right: 16px; z-index: 9998; width: min(430px, 90vw); padding: 10px 12px; border-radius: 8px; background: #0d1a12; border: 2px solid #3ddc84; box-shadow: 0 8px 30px rgba(0,0,0,.6); color: #fff; }
@@ -190,7 +193,7 @@
   .aprs-pos { color: #8ecbff; }
   .aprs-time { color: var(--muted); }
   .aprs-info { color: var(--text); }
-  .contact-station { display: grid; grid-template-columns: 100px 112px 42px 56px 62px 42px 1fr; gap: 6px; padding: 6px 8px; border-bottom: 1px solid #1a242e; cursor: pointer; align-items: center; }
+  .contact-station { display: grid; grid-template-columns: 24px 100px 112px 42px 56px 62px 42px 1fr; gap: 6px; padding: 6px 8px; border-bottom: 1px solid #1a242e; cursor: pointer; align-items: center; }
   .contact-country { color: #ffd23f; }
   .navtex-msg-list { flex: 1; min-height: 0; overflow-y: auto; margin-top: 4px; background: #0b1015; border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
   .navtex-msg { border: 1px solid #1a242e; border-left: 4px solid #5ab0ff; border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; background: #0e151c; }
@@ -241,9 +244,40 @@
   .bottom-split .panel:first-child {
     min-height: 0;
   }
-  #cwDecodePanel, #rttyDecodePanel, #pskDecodePanel, #navtexDecodePanel, #wsprDecodePanel, #ft8DecodePanel, #aprsDecodePanel, #sstvDecodePanel, #wefaxDecodePanel, #waterfallDecodePanel, #logDecodePanel {
+  #cwDecodePanel, #rttyDecodePanel, #pskDecodePanel, #navtexDecodePanel, #wsprDecodePanel, #ft8DecodePanel, #aprsDecodePanel, #sstvDecodePanel, #wefaxDecodePanel, #waterfallDecodePanel, #logDecodePanel, #favDecodePanel {
     flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
   }
+  .fav-list {
+    flex: 1; min-height: 0; overflow-y: auto; margin-top: 6px;
+    background: #0b1015; border: 1px solid var(--border); border-radius: 6px;
+    font-family: Consolas, "Courier New", monospace; font-size: 12px;
+  }
+  .fav-item {
+    display: grid; grid-template-columns: 24px minmax(90px, 1.2fr) 130px 76px 86px minmax(70px, 1.2fr) 122px;
+    gap: 6px; padding: 5px 8px; border-bottom: 1px solid #1a242e; align-items: center; cursor: pointer;
+  }
+  .fav-item:hover { background: #121b24; }
+  .fav-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fav-item .fav-name { color: var(--text); font-weight: 600; }
+  .fav-item .fav-freq { color: #8ecbff; }
+  .fav-item .fav-meta { color: var(--muted); }
+  .fav-item .fav-note { color: #c8d4e0; }
+  .fav-item .fav-actions { display: flex; gap: 4px; justify-content: flex-end; }
+  .fav-item button, .fav-add-btn { padding: 3px 6px; font-size: 11px; }
+  .fav-star-btn { padding: 2px 4px !important; font-size: 14px !important; line-height: 1; color: #7d8b99; background: transparent !important; border-color: transparent !important; }
+  .fav-star-btn.on { color: #ffd23f; }
+  .fav-star-btn:hover { color: #ffd23f; border-color: var(--border) !important; }
+  .fav-empty { padding: 10px; color: var(--muted); font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 12px; }
+  .fav-kind-badge { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 10px; margin-right: 4px; background: #172433; color: #8ecbff; }
+  .fav-kind-digital { background: #10271d; color: #3ddc84; }
+  .fav-kind-broadcast { background: #2a2410; color: #ffd23f; }
+  .fav-kind-utility { background: #241a2d; color: #c79bff; }
+  .fav-cat-list { max-height: 280px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; background: #0b1015; }
+  .fav-cat-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #1a242e; font-size: 13px; }
+  .fav-cat-item:last-child { border-bottom: 0; }
+  .fav-cat-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fav-cat-item .builtin { color: var(--muted); font-size: 11px; }
+  .fav-cat-item button { padding: 3px 6px; font-size: 11px; }
   .decode-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .decode-tabs h2 { margin: 0; }
   .audio-meter-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
@@ -426,7 +460,10 @@
       <h2>当前状态</h2>
       <div class="status-top">
         <div class="status-freq">
-          <div class="big-freq mono" id="freqDisplay">100.000<span class="freq-unit">MHz / kHz</span></div>
+          <div class="freq-line">
+            <div class="big-freq mono" id="freqDisplay">100.000<span class="freq-unit">MHz / kHz</span></div>
+            <button id="btnFavCurrent" class="small fav-current-btn" title="收藏当前频率">☆ 收藏</button>
+          </div>
           <div class="freq-sub">
             模式:<span id="modeDisplay" class="mono">—</span> ·
             步进:<span id="stepDisplay" class="mono">—</span> kHz ·
@@ -551,6 +588,7 @@
           <button id="btnTabAprs" class="small">APRS</button>
           <button id="btnTabSstv" class="small">SSTV</button>
           <button id="btnTabWefax" class="small">WEFAX</button>
+          <button id="btnTabFav" class="small">收藏夹</button>
           <span class="hint" style="margin-left:auto">导出日志</span>
           <button id="btnDecodeExportTxt" class="small">TXT</button>
           <button id="btnDecodeExportCsv" class="small">CSV</button>
@@ -853,6 +891,23 @@
             <canvas id="wefaxCanvas" width="320" height="256"></canvas>
           </div>
         </div>
+        <div id="favDecodePanel" style="display:none">
+          <div class="row" style="gap:6px;margin-top:8px">
+            <button id="btnFavAddCurrent" class="primary small">☆ 收藏当前</button>
+            <select id="favFilterKind">
+              <option value="all">全部</option>
+              <option value="broadcast">广播</option>
+            </select>
+            <input id="favSearchInput" type="text" placeholder="搜索呼号 / 名称 / 频率 / 标签" style="flex:1;min-width:100px" autocomplete="off">
+            <button id="btnFavExportJson" class="small">导出JSON</button>
+            <button id="btnFavExportCsv" class="small">导出CSV</button>
+            <button id="btnFavImport" class="small">导入</button>
+            <input id="favImportFile" type="file" accept=".json,application/json" style="display:none">
+            <span id="favStatus" class="hint" style="white-space:nowrap">0 条收藏</span>
+          </div>
+          <div class="hint" style="margin-top:2px">点击收藏可恢复调谐；纯音频模式下仅填入频率，需手动调收音机。收藏保存在本机浏览器中。</div>
+          <div id="favList" class="fav-list"></div>
+        </div>
       </div>
     </div>
 
@@ -861,6 +916,52 @@
     </div>
   </div>
 </main>
+
+<div id="favCatModal" class="modal hidden">
+  <div class="modal-box">
+    <h2>管理类目</h2>
+    <div class="hint" style="margin-bottom:8px">广播是内置类目，不能重命名或删除；其它类目均为自定义，可重命名或删除，删除后其中的收藏会归到广播。</div>
+    <div id="favCatList" class="fav-cat-list"></div>
+    <div class="row" style="margin-top:8px">
+      <input id="favNewCatInput" type="text" style="flex:1" placeholder="新类目名称" autocomplete="off">
+      <button id="btnFavAddCat" class="primary small">添加类目</button>
+    </div>
+    <div class="modal-actions">
+      <button id="btnFavCatClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="favModal" class="modal hidden">
+  <div class="modal-box wide">
+    <h2 id="favModalTitle">收藏电台</h2>
+    <div class="row">
+      <label>名称</label>
+      <input id="favNameInput" type="text" style="flex:1" autocomplete="off">
+      <label style="min-width:auto">呼号</label>
+      <input id="favCallInput" type="text" style="width:120px" autocomplete="off">
+    </div>
+    <div class="row">
+      <label>类型</label>
+      <select id="favKindInput">
+        <option value="broadcast">广播</option>
+      </select>
+      <button id="btnFavManageCats" type="button" class="small">管理类目</button>
+      <label style="min-width:auto">标签</label>
+      <input id="favTagsInput" type="text" style="flex:1" placeholder="逗号分隔，如 FM,音乐,本地" autocomplete="off">
+    </div>
+    <div class="row">
+      <label>备注</label>
+      <input id="favNoteInput" type="text" style="flex:1" autocomplete="off">
+    </div>
+    <div class="hint" id="favSnapshotInfo" style="margin-bottom:10px"></div>
+    <div class="modal-actions">
+      <button id="btnFavDeleteEdit" class="small" style="margin-right:auto;display:none">删除收藏</button>
+      <button id="btnFavSave" class="primary">保存</button>
+      <button id="btnFavCancel">取消</button>
+    </div>
+  </div>
+</div>
 
 <div id="dfuModal" class="modal hidden">
   <div class="modal-box">
@@ -1181,6 +1282,42 @@ const I18N_EN_EXACT = {
   '下载 PNG': 'Download PNG',
   '删除': 'Delete',
   '暂无图库图片。SSTV 或 WEFAX 解码完成后会自动保存到这里。': 'No gallery images. Decoded SSTV/WEFAX images are saved here automatically.',
+  '☆ 收藏当前频率': '☆ Favorite Current',
+  '☆ 收藏': '☆ Favorite',
+  '☆ 收藏当前': '☆ Favorite Current',
+  '收藏': 'Favorites',
+  '收藏夹': 'Favorites',
+  '收藏当前': 'Favorite Current',
+  '保存频率、模式、带宽等设置': 'Saves frequency, mode, bandwidth and other settings',
+  '点击收藏可恢复调谐；纯音频模式下仅填入频率，需手动调收音机。收藏保存在本机浏览器中。': 'Click a favorite to recall tuning; in audio-only mode the frequency is only filled in for manual tuning. Favorites are stored in this browser.',
+  '搜索呼号 / 名称 / 频率 / 标签': 'Search callsign / name / frequency / tags',
+  '导出JSON': 'Export JSON',
+  '导出CSV': 'Export CSV',
+  '导入': 'Import',
+  '广播': 'Broadcast',
+  '通联解码': 'Digital',
+  '专用': 'Utility',
+  '手动': 'Manual',
+  '收藏电台': 'Favorite Station',
+  '编辑收藏': 'Edit Favorite',
+  '名称': 'Name',
+  '呼号': 'Callsign',
+  '类型': 'Type',
+  '标签': 'Tags',
+  '逗号分隔，如 FM,音乐,本地': 'Comma separated, e.g. FM,music,local',
+  '备注': 'Note',
+  '保存': 'Save',
+  '取消': 'Cancel',
+  '删除收藏': 'Delete Favorite',
+  '调谐': 'Tune',
+  '编辑': 'Edit',
+  '管理类目': 'Manage Categories',
+  '新类目名称': 'New category name',
+  '添加类目': 'Add Category',
+  '＋ 新建类目...': '＋ New category...',
+  '内置': 'Built-in',
+  '重命名': 'Rename',
+  '广播是内置类目，不能重命名或删除；其它类目均为自定义，可重命名或删除，删除后其中的收藏会归到广播。': 'Broadcast is the built-in category and cannot be renamed or deleted; all other categories are custom and can be renamed or deleted. Favorites in a deleted category move to Broadcast.',
   'WEFAX 定时接收（UTC）': 'WEFAX Schedule (UTC)',
   'UTC 时间': 'UTC Time',
   '添加/更新': 'Add / Update',
@@ -3699,6 +3836,859 @@ function exportDecodeRecords(format) {
 $('btnDecodeExportTxt').addEventListener('click', () => exportDecodeRecords('txt'));
 $('btnDecodeExportCsv').addEventListener('click', () => exportDecodeRecords('csv'));
 $('btnDecodeExportJson').addEventListener('click', () => exportDecodeRecords('json'));
+
+// ---------- 电台收藏 / 频率书签 ----------
+const FAV_STORAGE_KEY = 'fmDxFavoritesV1';
+const FAV_CAT_STORAGE_KEY = 'fmDxFavCategoriesV1';
+const FAV_BUILTIN_CATEGORIES = [
+  { id: 'broadcast', name: '广播' },
+];
+const favoritesState = { items: [], categories: [], draft: null, editingId: null };
+
+function favIsBuiltinCategory(id) {
+  return FAV_BUILTIN_CATEGORIES.some((c) => c.id === id);
+}
+
+function favCategoryName(id) {
+  const k = String(id || '');
+  const builtin = FAV_BUILTIN_CATEGORIES.find((c) => c.id === k);
+  if (builtin) return builtin.name;
+  const custom = favoritesState.categories.find((c) => c.id === k);
+  return custom ? custom.name : (k || 'HAM');
+}
+
+function favCategoryClass(id) {
+  return id === 'broadcast' ? 'fav-kind-broadcast' : (id === 'ham' ? 'fav-kind-digital' : '');
+}
+
+function favAllCategories() {
+  return [...FAV_BUILTIN_CATEGORIES, ...favoritesState.categories];
+}
+
+function favSaveCategories() {
+  try {
+    localStorage.setItem(FAV_CAT_STORAGE_KEY, JSON.stringify(favoritesState.categories));
+  } catch (e) {
+    log('err', '保存收藏类目失败: ' + (e && e.message ? e.message : String(e)));
+  }
+}
+
+function favCreateCategory(name, silent) {
+  const clean = String(name || '').trim();
+  if (!clean) return '';
+  const lower = clean.toLowerCase();
+  const all = favAllCategories();
+  const same = all.find((c) => c.id.toLowerCase() === lower || c.name.toLowerCase() === lower);
+  if (same) return same.id;
+  const cat = { id: 'cat_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6), name: clean.slice(0, 24) };
+  favoritesState.categories.push(cat);
+  if (!silent) favSaveCategories();
+  return cat.id;
+}
+
+function favEnsureKind(rawKind) {
+  const k = String(rawKind || '').trim();
+  if (k === 'broadcast') return 'broadcast';
+  if (!k || k === 'digital' || k === 'manual' || k === 'ham') {
+    /* HAM 不再是内置类目，按需作为自定义类目存在，可重命名或删除 */
+    const existing = favoritesState.categories.find((c) => c.id === 'ham' || c.name.toLowerCase() === 'ham');
+    if (existing) return existing.id;
+    favoritesState.categories.push({ id: 'ham', name: 'HAM' });
+    return 'ham';
+  }
+  const existingById = favoritesState.categories.find((c) => c.id === k);
+  if (existingById) return existingById.id;
+  const existingByName = favoritesState.categories.find((c) => c.name.toLowerCase() === k.toLowerCase());
+  if (existingByName) return existingByName.id;
+  if (k === 'utility') return favCreateCategory('专用', true);
+  if (/^cat_[a-z0-9_]+$/i.test(k)) {
+    favoritesState.categories.push({ id: k, name: k });
+    return k;
+  }
+  return favCreateCategory(k, true);
+}
+
+function favModeName(mode) {
+  return MODE_NAMES[Number(mode)] || '?';
+}
+
+function favFreqText(khz) {
+  const f = Number(khz) || 0;
+  return f >= 1000 ? (f / 1000).toFixed(3) + ' MHz' : f + ' kHz';
+}
+
+function favBwText(bw) {
+  const v = Number(bw) || 0;
+  if (!v) return '默认/W0';
+  return v >= 1000 ? (v / 1000).toFixed(3).replace(/\.?0+$/, '') + ' kHz' : v + ' Hz';
+}
+
+function favNewId() {
+  return 'fav_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+
+function favNormalize(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const mode = Number(r.mode);
+  let kind = String(r.kind || '').trim();
+  if (!kind || kind === 'digital' || kind === 'manual') kind = 'ham';
+  const settings = r.settings && typeof r.settings === 'object' ? r.settings : {};
+  const decoder = r.decoder && typeof r.decoder === 'object' ? r.decoder : null;
+  const tags = Array.isArray(r.tags)
+    ? r.tags.map((t) => String(t || '').trim()).filter(Boolean).slice(0, 20)
+    : String(r.tags || '').split(/[,，;；\s]+/).map((t) => t.trim()).filter(Boolean).slice(0, 20);
+  const num = (v, fallback = 0) => Number.isFinite(Number(v)) ? Number(v) : fallback;
+  return {
+    id: String(r.id || favNewId()),
+    kind,
+    name: String(r.name || '').trim(),
+    callsign: String(r.callsign || '').trim().toUpperCase(),
+    freqKHz: Math.max(0, Math.round(num(r.freqKHz, 0))),
+    mode: Number.isFinite(mode) ? Math.max(0, Math.min(5, Math.round(mode))) : 0,
+    bandwidth: Math.max(0, Math.round(num(r.bandwidth, 0))),
+    fine: Math.max(0, Math.min(99, Math.round(num(r.fine, 0)))),
+    narrowPitch: Math.max(200, Math.min(5000, Math.round(num(r.narrowPitch, 700)))),
+    settings: {
+      deemphasis: Math.max(0, Math.min(2, Math.round(num(settings.deemphasis, 0)))),
+      agc: Math.max(0, Math.min(3, Math.round(num(settings.agc, 0)))),
+      ssbAgc: settings.ssbAgc ? 1 : 0,
+      alignment: Math.max(0, Math.min(36, Math.round(num(settings.alignment, 0)))),
+      eq: !!settings.eq,
+      mph: !!settings.mph,
+      nr: !!settings.nr,
+    },
+    decoder,
+    rdsPi: String(r.rdsPi || '').trim(),
+    grid: String(r.grid || '').trim().toUpperCase(),
+    tags,
+    note: String(r.note || '').trim(),
+    source: String(r.source || 'manual').trim(),
+    createdAt: num(r.createdAt, Date.now()),
+    lastHeardAt: num(r.lastHeardAt, num(r.createdAt, Date.now())),
+    heardCount: Math.max(1, Math.round(num(r.heardCount, 1))),
+  };
+}
+
+function favKey(item) {
+  const it = favNormalize(item);
+  if (it.callsign) return `${it.kind}|${it.callsign}|${it.mode}|${(it.decoder && it.decoder.mode) || ''}`;
+  return `${it.kind}|${it.freqKHz}|${it.mode}|${(it.name || '').toLowerCase()}`;
+}
+
+function favLoad() {
+  try {
+    const rawCats = localStorage.getItem(FAV_CAT_STORAGE_KEY);
+    const cats = rawCats ? JSON.parse(rawCats) : [];
+    favoritesState.categories = Array.isArray(cats)
+      ? cats
+          .filter((c) => c && c.id && !favIsBuiltinCategory(String(c.id)))
+          .map((c) => ({ id: String(c.id), name: String(c.name || c.id).trim().slice(0, 24) || String(c.id) }))
+      : [];
+  } catch (_) {
+    favoritesState.categories = [];
+  }
+  let migrated = false;
+  try {
+    const raw = localStorage.getItem(FAV_STORAGE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    favoritesState.items = Array.isArray(arr) ? arr.map((r) => favNormalize(r)) : [];
+    for (const it of favoritesState.items) {
+      const ensured = favEnsureKind(it.kind);
+      if (ensured !== it.kind) {
+        it.kind = ensured;
+        migrated = true;
+      }
+    }
+  } catch (_) {
+    favoritesState.items = [];
+  }
+  if (migrated) {
+    favSave();
+    favSaveCategories();
+  }
+}
+
+function favSave() {
+  try {
+    localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(favoritesState.items));
+  } catch (e) {
+    log('err', '保存收藏失败: ' + (e && e.message ? e.message : String(e)));
+  }
+}
+
+function favCurrentSnapshot(extra) {
+  const mode = Number(state.mode) || 0;
+  const input = $('freqInput');
+  const typed = input ? parseInt(input.value, 10) : NaN;
+  const freq = Number.isFinite(typed) && typed > 0 ? typed : (Number(state.freq) || 0);
+  const kind = [0, 1, 4, 5].includes(mode) ? 'broadcast' : 'ham';
+  return favNormalize({
+    kind,
+    name: '',
+    freqKHz: freq,
+    mode,
+    bandwidth: Number(state.bandwidth) || 0,
+    fine: Number(state.fine) || 0,
+    narrowPitch: Number(state.narrowPitch) || 700,
+    rdsPi: state.pi || '',
+    settings: {
+      deemphasis: Number(state.deemphasis) || 0,
+      agc: Number(state.agc) || 0,
+      ssbAgc: Number(state.ssbAgc) || 0,
+      alignment: Number(state.alignment) || 0,
+      eq: !!state.eq,
+      mph: !!state.mph,
+      nr: !!state.nr,
+    },
+    source: 'manual',
+    ...(extra || {}),
+  });
+}
+
+function favCurrentSeed(extra) {
+  const seed = favCurrentSnapshot(extra);
+  if (!seed.name) seed.name = `${favModeName(seed.mode)} ${favFreqText(seed.freqKHz)}`;
+  return seed;
+}
+
+function favDecoderSnapshot(tab) {
+  const numVal = (id, d) => {
+    const el = $(id);
+    const v = el ? parseInt(el.value, 10) : NaN;
+    return Number.isFinite(v) ? v : d;
+  };
+  const checked = (id, d) => {
+    const el = $(id);
+    return el ? !!el.checked : d;
+  };
+  switch (tab) {
+    case 'cw':
+      return { mode: 'cw', toneHz: numVal('cwTone', 700), wpm: numVal('cwWpm', 20), autoTone: checked('cwAutoTone', true), autoWpm: checked('cwAutoWpm', true), afc: checked('cwAfc', true) };
+    case 'rtty':
+      return { mode: 'rtty', baud: Number(($('rttyBaudSelect') && $('rttyBaudSelect').value) || 45.45), markHz: numVal('rttyMarkInput', 2125), spaceHz: numVal('rttySpaceInput', 2295), invert: checked('rttyInvert', false), autoTone: checked('rttyAutoTone', true), afc: checked('rttyAfc', true) };
+    case 'psk':
+      return { mode: 'psk', toneHz: numVal('pskFreqInput', 1000), invert: checked('pskInvert', false), autoTone: checked('pskAutoTone', true), afc: checked('pskAfc', true) };
+    case 'navtex':
+      return { mode: 'navtex', markHz: numVal('navtexMarkInput', 1615), spaceHz: numVal('navtexSpaceInput', 1785), invert: checked('navtexInvert', false), autoTone: checked('navtexAutoTone', true) };
+    case 'sstv':
+      return { mode: 'sstv', sstvMode: String(($('sstvModeSelect') && $('sstvModeSelect').value) || '') };
+    case 'wefax':
+      return { mode: 'wefax', lpm: String(($('wefaxLpmSelect') && $('wefaxLpmSelect').value) || '120'), startMode: String(($('wefaxStartMode') && $('wefaxStartMode').value) || 'auto') };
+    case 'ft8':
+    case 'wspr':
+    case 'aprs':
+      return { mode: tab };
+    default:
+      return null;
+  }
+}
+
+function favExtractCall(text, preferLast) {
+  const toks = String(text || '').toUpperCase().match(/\b[A-Z0-9]{2,8}(?:\/[A-Z0-9]{1,4})?\b/g) || [];
+  const valid = toks.filter((t) => /\d/.test(t) && /[A-Z]/.test(t) && t.length >= 3 && !/^\d+$/.test(t));
+  if (!valid.length) return '';
+  return preferLast ? valid[valid.length - 1] : valid[0];
+}
+
+function favGuessCallsign(tab) {
+  if (tab === 'aprs') {
+    const list = [...aprsStations.values()].sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+    return list[0] ? String(list[0].src || '').toUpperCase() : '';
+  }
+  if (tab === 'ft8' || tab === 'wspr') {
+    const txt = tab === 'ft8' ? (ft8State.text || '') : (wsprState.text || '');
+    const lines = txt.trim().split('\n').filter(Boolean);
+    if (!lines.length) return '';
+    return favExtractCall(lines[lines.length - 1].split('|')[0], false);
+  }
+  let txt = '';
+  if (tab === 'cw') txt = (cwState.text || '') + ' ' + (cwState.wordBuffer || '');
+  else if (tab === 'rtty') txt = (rttyState.text || '') + ' ' + (rttyState.lineBuffer || '');
+  else if (tab === 'psk') txt = (pskState.text || '') + ' ' + (pskState.lineBuffer || '');
+  else if (tab === 'navtex') txt = navtexState.lineBuffer || '';
+  return txt ? favExtractCall(txt.slice(-260), true) : '';
+}
+
+function favSeedFromDecodeTab(tab) {
+  const seed = favCurrentSnapshot({
+    kind: 'ham',
+    source: tab,
+    decoder: favDecoderSnapshot(tab),
+  });
+  const call = favGuessCallsign(tab);
+  if (call) {
+    seed.callsign = call;
+    seed.name = call;
+  } else if (!seed.name) {
+    seed.name = `${tab.toUpperCase()} ${favFreqText(seed.freqKHz)}`;
+  }
+  return seed;
+}
+
+function favSeedFromAprsStation(st) {
+  const src = String(st.src || '').toUpperCase();
+  const seed = favCurrentSnapshot({ kind: 'ham', source: 'APRS', callsign: src, name: src });
+  seed.decoder = { mode: 'aprs', info: st.info || '', object: !!st.object };
+  if (st.owner) seed.decoder.owner = st.owner;
+  return seed;
+}
+
+function favSeedFromContactStation(st) {
+  const src = String(st.src || '').toUpperCase();
+  const seed = favCurrentSnapshot({ kind: 'ham', source: st.mode || 'FT8', callsign: src, name: src });
+  seed.decoder = { mode: String(st.mode || 'FT8').toLowerCase(), grid: st.grid || '', info: st.extra || '' };
+  seed.grid = st.grid || '';
+  return seed;
+}
+
+function favSnapshotText(item) {
+  const it = favNormalize(item);
+  const parts = [favFreqText(it.freqKHz), favModeName(it.mode)];
+  parts.push(it.bandwidth ? favBwText(it.bandwidth) : 'W0/默认带宽');
+  if (it.fine) parts.push(`Fine ${it.fine}`);
+  if (it.bandwidth === 200 || it.narrowPitch !== 700) parts.push(`N ${it.narrowPitch} Hz`);
+  if (it.rdsPi) parts.push(`RDS PI ${it.rdsPi}`);
+  if (it.decoder) {
+    const d = it.decoder;
+    if (d.mode === 'cw') parts.push(`CW ${d.toneHz} Hz / ${d.wpm} WPM`);
+    else if (d.mode === 'rtty') parts.push(`RTTY ${d.baud} bd / ${d.markHz}·${d.spaceHz} Hz`);
+    else if (d.mode === 'psk') parts.push(`PSK31 ${d.toneHz} Hz`);
+    else if (d.mode === 'navtex') parts.push(`NAVTEX ${d.markHz}·${d.spaceHz} Hz`);
+    else if (d.mode === 'sstv') parts.push(`SSTV ${d.sstvMode || ''}`.trim());
+    else if (d.mode === 'wefax') parts.push(`WEFAX ${d.lpm || ''} LPM`);
+    else parts.push(String(d.mode || '').toUpperCase());
+  }
+  return parts.join(' · ');
+}
+
+function favPopulateKindSelect(selected) {
+  const sel = $('favKindInput');
+  if (!sel) return;
+  sel.innerHTML = '';
+  for (const c of favAllCategories()) {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.name;
+    sel.appendChild(o);
+  }
+  const add = document.createElement('option');
+  add.value = '__new__';
+  add.textContent = '＋ 新建类目...';
+  sel.appendChild(add);
+  const wanted = selected || 'ham';
+  if ([...sel.options].some((o) => o.value === wanted)) sel.value = wanted;
+  else sel.value = 'ham';
+}
+
+function favPopulateFilterSelect() {
+  const sel = $('favFilterKind');
+  if (!sel) return;
+  const prev = sel.value || 'all';
+  sel.innerHTML = '';
+  const addOpt = (value, text) => {
+    const o = document.createElement('option');
+    o.value = value;
+    o.textContent = text;
+    sel.appendChild(o);
+  };
+  addOpt('all', '全部');
+  for (const c of favAllCategories()) addOpt(c.id, c.name);
+  sel.value = [...sel.options].some((o) => o.value === prev) ? prev : 'all';
+}
+
+function favRenameCategory(id) {
+  const cat = favoritesState.categories.find((c) => c.id === id);
+  if (!cat) return;
+  const name = prompt('重命名类目：', cat.name);
+  if (name === null) return;
+  const clean = name.trim().slice(0, 24);
+  if (!clean) { alert('类目名称不能为空。'); return; }
+  const dup = favAllCategories().find((c) => c.id !== id && c.name.toLowerCase() === clean.toLowerCase());
+  if (dup) { alert('已存在同名类目。'); return; }
+  cat.name = clean;
+  favSaveCategories();
+  favRenderCatList();
+  favPopulateFilterSelect();
+  favRender();
+}
+
+function favDeleteCategory(id) {
+  const cat = favoritesState.categories.find((c) => c.id === id);
+  if (!cat) return;
+  const count = favoritesState.items.filter((it) => it.kind === id).length;
+  if (!confirm(`删除类目「${cat.name}」？${count ? `其中 ${count} 条收藏会归到广播。` : ''}`)) return;
+  favoritesState.categories = favoritesState.categories.filter((c) => c.id !== id);
+  for (const it of favoritesState.items) if (it.kind === id) it.kind = 'broadcast';
+  favSaveCategories();
+  favSave();
+  favRenderCatList();
+  favPopulateFilterSelect();
+  favRender();
+  log('sys', `已删除收藏类目: ${cat.name}${count ? `（${count} 条归到广播）` : ''}`);
+}
+
+function favRenderCatList() {
+  const el = $('favCatList');
+  if (!el) return;
+  el.innerHTML = '';
+  for (const c of FAV_BUILTIN_CATEGORIES) {
+    const row = document.createElement('div');
+    row.className = 'fav-cat-item';
+    const nm = document.createElement('span');
+    nm.className = 'name';
+    nm.textContent = c.name;
+    const tag = document.createElement('span');
+    tag.className = 'builtin';
+    tag.textContent = '内置';
+    row.appendChild(nm);
+    row.appendChild(tag);
+    el.appendChild(row);
+  }
+  for (const c of favoritesState.categories) {
+    const row = document.createElement('div');
+    row.className = 'fav-cat-item';
+    const nm = document.createElement('span');
+    nm.className = 'name';
+    nm.textContent = c.name;
+    const ren = document.createElement('button');
+    ren.type = 'button'; ren.className = 'small'; ren.textContent = '重命名';
+    ren.addEventListener('click', () => favRenameCategory(c.id));
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'small'; del.textContent = '删除';
+    del.addEventListener('click', () => favDeleteCategory(c.id));
+    row.appendChild(nm);
+    row.appendChild(ren);
+    row.appendChild(del);
+    el.appendChild(row);
+  }
+}
+
+function favOpenCatModal() {
+  favRenderCatList();
+  if ($('favNewCatInput')) $('favNewCatInput').value = '';
+  $('favCatModal').classList.remove('hidden');
+}
+
+function favCloseCatModal() {
+  $('favCatModal').classList.add('hidden');
+  favRenderCatList();
+  favPopulateFilterSelect();
+  favRender();
+}
+
+function favOpenModal(seed, editId) {
+  const item = editId
+    ? favoritesState.items.find((x) => x.id === editId)
+    : favNormalize(seed || favCurrentSeed());
+  if (!item) return;
+  const ensuredKind = favEnsureKind(item.kind);
+  if (ensuredKind !== item.kind) {
+    item.kind = ensuredKind;
+    favSaveCategories();
+  }
+  favoritesState.draft = favNormalize(item);
+  favoritesState.editingId = editId || null;
+  $('favModalTitle').textContent = editId ? '编辑收藏' : '收藏电台';
+  $('favNameInput').value = item.name || '';
+  $('favCallInput').value = item.callsign || '';
+  favPopulateKindSelect(item.kind || 'ham');
+  $('favTagsInput').value = (item.tags || []).join(', ');
+  $('favNoteInput').value = item.note || '';
+  $('favSnapshotInfo').textContent = '保存内容：' + favSnapshotText(item);
+  $('btnFavDeleteEdit').style.display = editId ? '' : 'none';
+  $('favModal').classList.remove('hidden');
+  setTimeout(() => { try { $('favNameInput').focus(); } catch (_) {} }, 30);
+}
+
+function favCloseModal() {
+  $('favModal').classList.add('hidden');
+  favoritesState.draft = null;
+  favoritesState.editingId = null;
+}
+
+function favSaveModal() {
+  const base = favoritesState.draft || favCurrentSeed();
+  const nameInput = $('favNameInput').value.trim();
+  const callsign = $('favCallInput').value.trim().toUpperCase();
+  let kind = $('favKindInput').value || base.kind || 'ham';
+  if (kind === '__new__') kind = base.kind || 'ham';
+  const tags = $('favTagsInput').value.split(/[,，;；\s]+/).map((s) => s.trim()).filter(Boolean);
+  const note = $('favNoteInput').value.trim();
+  const item = favNormalize({
+    ...base,
+    kind,
+    name: nameInput || callsign || base.name || `${favModeName(base.mode)} ${favFreqText(base.freqKHz)}`,
+    callsign,
+    tags,
+    note,
+  });
+  const editId = favoritesState.editingId;
+  if (editId) {
+    const idx = favoritesState.items.findIndex((x) => x.id === editId);
+    if (idx >= 0) {
+      const old = favoritesState.items[idx];
+      item.id = old.id;
+      item.createdAt = old.createdAt;
+      item.lastHeardAt = old.lastHeardAt;
+      item.heardCount = old.heardCount;
+      favoritesState.items[idx] = item;
+    }
+  } else {
+    const key = favKey(item);
+    const idx = favoritesState.items.findIndex((x) => favKey(x) === key);
+    if (idx >= 0) {
+      const old = favoritesState.items[idx];
+      item.id = old.id;
+      item.createdAt = old.createdAt;
+      item.lastHeardAt = old.lastHeardAt;
+      item.heardCount = old.heardCount;
+      favoritesState.items[idx] = item;
+    } else {
+      item.lastHeardAt = Date.now();
+      favoritesState.items.unshift(item);
+    }
+  }
+  favSave();
+  favCloseModal();
+  favRender();
+  log('sys', `已保存收藏: ${item.name || item.callsign} (${favFreqText(item.freqKHz)} ${favModeName(item.mode)})`);
+}
+
+function favDelete(id, ask) {
+  const item = favoritesState.items.find((x) => x.id === id);
+  if (!item) return;
+  if (ask && !confirm(`取消收藏「${item.name || item.callsign || favFreqText(item.freqKHz)}」？`)) return;
+  favoritesState.items = favoritesState.items.filter((x) => x.id !== id);
+  favSave();
+  favRender();
+  log('sys', `已删除收藏: ${item.name || item.callsign || favFreqText(item.freqKHz)}`);
+}
+
+function favHasSeed(seed) {
+  const key = favKey(seed);
+  return favoritesState.items.some((it) => favKey(it) === key);
+}
+
+function favMakeStationStar(seed) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'fav-star-btn';
+  const sync = () => {
+    const on = favHasSeed(seed);
+    btn.classList.toggle('on', on);
+    btn.textContent = on ? '★' : '☆';
+    btn.title = on ? '取消收藏' : '收藏该电台';
+  };
+  sync();
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const key = favKey(seed);
+    const existing = favoritesState.items.find((it) => favKey(it) === key);
+    if (existing) favDelete(existing.id, true);
+    else favOpenModal(seed);
+  });
+  return btn;
+}
+
+function favRefreshStationStars() {
+  try { if (typeof aprsRenderStationList === 'function') aprsRenderStationList(); } catch (_) {}
+  try { if (typeof contactRenderStationList === 'function') contactRenderStationList(); } catch (_) {}
+}
+
+function favRender() {
+  const el = $('favList');
+  if (!el) return;
+  favPopulateFilterSelect();
+  const kind = $('favFilterKind') ? $('favFilterKind').value : 'all';
+  const query = ($('favSearchInput') ? $('favSearchInput').value : '').trim().toLowerCase();
+  const items = favoritesState.items
+    .filter((it) => {
+      if (kind !== 'all' && it.kind !== kind) return false;
+      if (!query) return true;
+      const hay = [it.name, it.callsign, it.freqKHz, favModeName(it.mode), favBwText(it.bandwidth), it.tags.join(' '), it.note, it.source, it.grid, it.rdsPi].join(' ').toLowerCase();
+      return hay.includes(query);
+    })
+    .sort((a, b) => (b.lastHeardAt || 0) - (a.lastHeardAt || 0));
+  if ($('favStatus')) $('favStatus').textContent = `共 ${favoritesState.items.length} 条，显示 ${items.length} 条`;
+  el.innerHTML = '';
+  if (!items.length) {
+    const empty = document.createElement('div');
+    empty.className = 'fav-empty';
+    empty.textContent = favoritesState.items.length
+      ? '没有符合筛选条件的收藏。'
+      : '还没有收藏。可以点当前状态频率后面的“☆ 收藏”，或收藏夹里的“☆ 收藏当前”。';
+    el.appendChild(empty);
+    favRefreshStationStars();
+    return;
+  }
+  for (const it of items) {
+    const row = document.createElement('div');
+    row.className = 'fav-item';
+    row.title = `${favCategoryName(it.kind)} · ${favSnapshotText(it)}${it.note ? ' · ' + it.note : ''}`;
+    row.addEventListener('click', () => favRestore(it.id));
+
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'fav-star-btn on';
+    star.textContent = '★';
+    star.title = '取消收藏';
+    star.addEventListener('click', (e) => { e.stopPropagation(); favDelete(it.id, true); });
+    row.appendChild(star);
+
+    const name = document.createElement('span');
+    name.className = 'fav-name';
+    const badge = document.createElement('span');
+    badge.className = 'fav-kind-badge ' + favCategoryClass(it.kind);
+    badge.textContent = favCategoryName(it.kind);
+    name.appendChild(badge);
+    name.appendChild(document.createTextNode(it.name || it.callsign || '未命名'));
+    row.appendChild(name);
+
+    const freq = document.createElement('span');
+    freq.className = 'fav-freq';
+    freq.textContent = favFreqText(it.freqKHz);
+    row.appendChild(freq);
+
+    const mode = document.createElement('span');
+    mode.className = 'fav-meta';
+    mode.textContent = favModeName(it.mode);
+    row.appendChild(mode);
+
+    const bw = document.createElement('span');
+    bw.className = 'fav-meta';
+    bw.textContent = favBwText(it.bandwidth);
+    row.appendChild(bw);
+
+    const note = document.createElement('span');
+    note.className = 'fav-note';
+    const extra = [];
+    if (it.tags.length) extra.push(it.tags.map((t) => '#' + t).join(' '));
+    if (it.grid) extra.push(it.grid);
+    if (it.note) extra.push(it.note);
+    if (!extra.length && it.callsign && it.callsign !== it.name) extra.push(it.callsign);
+    note.textContent = extra.join(' · ') || it.source || '';
+    row.appendChild(note);
+
+    const actions = document.createElement('span');
+    actions.className = 'fav-actions';
+    const tune = document.createElement('button');
+    tune.type = 'button'; tune.className = 'small primary'; tune.textContent = '调谐';
+    tune.addEventListener('click', (e) => { e.stopPropagation(); favRestore(it.id); });
+    const edit = document.createElement('button');
+    edit.type = 'button'; edit.className = 'small'; edit.textContent = '编辑';
+    edit.addEventListener('click', (e) => { e.stopPropagation(); favOpenModal(null, it.id); });
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'small'; del.textContent = '删除';
+    del.addEventListener('click', (e) => { e.stopPropagation(); favDelete(it.id, true); });
+    actions.appendChild(tune);
+    actions.appendChild(edit);
+    actions.appendChild(del);
+    row.appendChild(actions);
+
+    el.appendChild(row);
+  }
+  favRefreshStationStars();
+}
+
+function favApplyDecoderConfig(item) {
+  const d = item && item.decoder;
+  if (!d) return;
+  const setVal = (id, v) => { const el = $(id); if (el && v !== undefined && v !== null && v !== '') el.value = String(v); };
+  const setChk = (id, v) => { const el = $(id); if (el) el.checked = !!v; };
+  try {
+    if (d.mode === 'cw') {
+      setVal('cwTone', d.toneHz); setVal('cwWpm', d.wpm);
+      setChk('cwAutoTone', d.autoTone); setChk('cwAutoWpm', d.autoWpm); setChk('cwAfc', d.afc);
+    } else if (d.mode === 'rtty') {
+      setVal('rttyBaudSelect', d.baud); setVal('rttyMarkInput', d.markHz); setVal('rttySpaceInput', d.spaceHz);
+      setChk('rttyInvert', d.invert); setChk('rttyAutoTone', d.autoTone); setChk('rttyAfc', d.afc);
+    } else if (d.mode === 'psk') {
+      setVal('pskFreqInput', d.toneHz); setChk('pskInvert', d.invert); setChk('pskAutoTone', d.autoTone); setChk('pskAfc', d.afc);
+    } else if (d.mode === 'navtex') {
+      setVal('navtexMarkInput', d.markHz); setVal('navtexSpaceInput', d.spaceHz);
+      setChk('navtexInvert', d.invert); setChk('navtexAutoTone', d.autoTone);
+    } else if (d.mode === 'sstv') {
+      setVal('sstvModeSelect', d.sstvMode);
+    } else if (d.mode === 'wefax') {
+      setVal('wefaxLpmSelect', d.lpm); setVal('wefaxStartMode', d.startMode);
+    }
+  } catch (_) {}
+}
+
+async function favRestore(id) {
+  const item = favoritesState.items.find((x) => x.id === id);
+  if (!item) return;
+  if ($('freqInput')) $('freqInput').value = item.freqKHz;
+  if (!state.connected) {
+    log('sys', `收藏电台: 未连接串口，请手动调谐到 ${favFreqText(item.freqKHz)} ${favModeName(item.mode)}`);
+    if ($('favStatus')) $('favStatus').textContent = `未连接串口：请手动调谐 ${favFreqText(item.freqKHz)} ${favModeName(item.mode)}`;
+    favApplyDecoderConfig(item);
+    return;
+  }
+  log('sys', `收藏电台: 调谐到 ${favFreqText(item.freqKHz)} ${favModeName(item.mode)} (${item.name || item.callsign || ''})`);
+  await sendCommand('M' + item.mode);
+  await sendCommand('T' + item.freqKHz);
+  if (FINE_MODES.includes(item.mode) && item.fine > 0) await sendCommand('E' + item.fine);
+  await sendCommand('W' + (item.bandwidth || 0));
+  if ((item.mode === 2 || item.mode === 3) && Number(item.bandwidth) === 200) {
+    await sendCommand('N' + (item.narrowPitch || 700));
+  }
+  const s = item.settings || {};
+  if (item.mode === 2 || item.mode === 3) await sendCommand('L' + (s.ssbAgc ? 1 : 0));
+  await sendCommand('G' + (s.eq ? 1 : 0) + (s.mph ? 1 : 0) + (s.nr ? 1 : 0));
+  await sendCommand('D' + (s.deemphasis || 0));
+  await sendCommand('A' + (s.agc || 0));
+  await sendCommand('V' + (s.alignment || 0));
+  favApplyDecoderConfig(item);
+  if ($('favStatus')) $('favStatus').textContent = `已调谐: ${item.name || item.callsign || favFreqText(item.freqKHz)}`;
+}
+
+function favDownload(content, name, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function favFileStamp() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+function favExportJson() {
+  if (!favoritesState.items.length) { alert('暂无收藏。'); return; }
+  const content = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), categories: favoritesState.categories, items: favoritesState.items }, null, 2);
+  const name = `favorites-${favFileStamp()}.json`;
+  favDownload(content, name, 'application/json;charset=utf-8');
+  log('sys', `收藏已导出 JSON: ${name} (${favoritesState.items.length} 条)`);
+}
+
+function favExportCsv() {
+  if (!favoritesState.items.length) { alert('暂无收藏。'); return; }
+  const headers = ['id', 'kind', 'name', 'callsign', 'freqKHz', 'mode', 'bandwidth', 'fine', 'narrowPitch', 'rdsPi', 'grid', 'tags', 'note', 'source', 'decoder', 'settings', 'createdAt', 'lastHeardAt', 'heardCount'];
+  const rows = [headers.join(',')];
+  for (const it of favoritesState.items) {
+    const vals = [
+      it.id, it.kind, it.name, it.callsign, it.freqKHz, favModeName(it.mode), it.bandwidth, it.fine,
+      it.narrowPitch, it.rdsPi, it.grid, it.tags.join(' '), it.note, it.source,
+      JSON.stringify(it.decoder || null), JSON.stringify(it.settings || {}),
+      new Date(it.createdAt).toISOString(), new Date(it.lastHeardAt).toISOString(), it.heardCount,
+    ];
+    rows.push(vals.map(csvEscape).join(','));
+  }
+  const name = `favorites-${favFileStamp()}.csv`;
+  favDownload('\uFEFF' + rows.join('\r\n') + '\r\n', name, 'text/csv;charset=utf-8');
+  log('sys', `收藏已导出 CSV: ${name} (${favoritesState.items.length} 条)`);
+}
+
+function favImportText(text) {
+  const parsed = JSON.parse(String(text || ''));
+  const arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.items) ? parsed.items : null);
+  if (!arr) throw new Error('文件格式不是收藏 JSON');
+  if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.categories)) {
+    for (const rawCat of parsed.categories) {
+      if (!rawCat || !rawCat.id) continue;
+      const id = String(rawCat.id).trim();
+      const name = String(rawCat.name || id).trim().slice(0, 24);
+      if (!id || !name || favIsBuiltinCategory(id)) continue;
+      const existing = favoritesState.categories.find((c) => c.id === id);
+      if (existing) existing.name = name;
+      else favoritesState.categories.push({ id, name });
+    }
+  }
+  let added = 0;
+  let updated = 0;
+  for (const raw of arr) {
+    const item = favNormalize(raw);
+    if (!item.freqKHz && !item.callsign) continue;
+    item.kind = favEnsureKind(item.kind);
+    const idx = favoritesState.items.findIndex((x) => favKey(x) === favKey(item));
+    if (idx >= 0) {
+      const old = favoritesState.items[idx];
+      item.id = old.id;
+      item.createdAt = old.createdAt;
+      favoritesState.items[idx] = item;
+      updated++;
+    } else {
+      favoritesState.items.push(item);
+      added++;
+    }
+  }
+  favSaveCategories();
+  favSave();
+  favPopulateFilterSelect();
+  favRender();
+  log('sys', `收藏导入完成: 新增 ${added} 条，更新 ${updated} 条`);
+  alert(`收藏导入完成：新增 ${added} 条，更新 ${updated} 条。`);
+}
+
+function favAddCategoryFromInput() {
+  const input = $('favNewCatInput');
+  const name = input ? input.value.trim() : '';
+  if (!name) { alert('请输入类目名称。'); return; }
+  const id = favCreateCategory(name, false);
+  if (input) input.value = '';
+  favRenderCatList();
+  favPopulateFilterSelect();
+  if ($('favModal') && !$('favModal').classList.contains('hidden')) favPopulateKindSelect(id);
+}
+
+function favBindEvents() {
+  const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
+  on('btnFavCurrent', 'click', () => favOpenModal(favCurrentSeed()));
+  on('btnFavAddCurrent', 'click', () => favOpenModal(favCurrentSeed()));
+  on('btnTabFav', 'click', () => switchDecodeTab('fav'));
+  on('favFilterKind', 'change', favRender);
+  on('favSearchInput', 'input', favRender);
+  on('favKindInput', 'change', () => {
+    const sel = $('favKindInput');
+    if (!sel || sel.value !== '__new__') return;
+    const prev = (favoritesState.draft && favoritesState.draft.kind) || 'ham';
+    const name = prompt('输入新类目名称：');
+    if (name && name.trim()) {
+      const id = favCreateCategory(name, false);
+      favPopulateKindSelect(id);
+      favPopulateFilterSelect();
+      if (favoritesState.draft) favoritesState.draft.kind = id;
+    } else {
+      favPopulateKindSelect(prev);
+    }
+  });
+  on('btnFavManageCats', 'click', favOpenCatModal);
+  on('btnFavCatClose', 'click', favCloseCatModal);
+  on('favCatModal', 'click', (e) => { if (e.target === $('favCatModal')) favCloseCatModal(); });
+  on('btnFavAddCat', 'click', favAddCategoryFromInput);
+  on('favNewCatInput', 'keydown', (e) => { if (e.key === 'Enter') favAddCategoryFromInput(); });
+  on('btnFavSave', 'click', favSaveModal);
+  on('btnFavCancel', 'click', favCloseModal);
+  on('btnFavDeleteEdit', 'click', () => {
+    if (favoritesState.editingId) {
+      const id = favoritesState.editingId;
+      favCloseModal();
+      favDelete(id, false);
+    }
+  });
+  on('favModal', 'click', (e) => { if (e.target === $('favModal')) favCloseModal(); });
+  on('btnFavExportJson', 'click', favExportJson);
+  on('btnFavExportCsv', 'click', favExportCsv);
+  on('btnFavImport', 'click', () => { const f = $('favImportFile'); if (f) f.click(); });
+  on('favImportFile', 'change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      favImportText(await file.text());
+    } catch (err) {
+      alert('导入收藏失败: ' + (err && err.message ? err.message : String(err)));
+    }
+    e.target.value = '';
+  });
+}
 
 // ---------- 自动音调检测公用函数 ----------
 const AUTO_FFT_SIZE = 8192;
@@ -9888,6 +10878,12 @@ function aprsRenderStationList() {
     info.className = 'aprs-info';
     info.textContent = st.weather ? (aprsWeatherSummary(st.weather) + ' | ' + st.info) : st.info;
     info.title = (st.weather ? aprsFormatWeather(st.weather).join('\n') + '\n' : '') + st.info;
+    try {
+      row.appendChild(favMakeStationStar(favSeedFromAprsStation(st)));
+    } catch (_) {
+      const blank = document.createElement('span');
+      row.appendChild(blank);
+    }
     row.appendChild(c);
     row.appendChild(country);
     row.appendChild(p);
@@ -11497,6 +12493,12 @@ function contactRenderStationList() {
       if (title) sp.title = title;
       row.appendChild(sp);
     };
+    try {
+      row.appendChild(favMakeStationStar(favSeedFromContactStation(st)));
+    } catch (_) {
+      const blank = document.createElement('span');
+      row.appendChild(blank);
+    }
     const ci = callsignLookup(st.src);
     add('contact-call', st.src, ci ? ci.text : st.src);
     add('contact-country', ci ? ci.labelShort : '—', ci ? ci.text : '');
@@ -11803,15 +12805,18 @@ contactInit();
 let decodeTab = 'cw';
 function switchDecodeTab(tab) {
   if (tab === decodeTab) return;
-  if (tab !== 'cw' && cwState.running) stopCw();
-  if (tab !== 'rtty' && rttyState.running) stopRtty();
-  if (tab !== 'psk' && pskState.running) stopPsk();
-  if (tab !== 'navtex' && navtexState.running) stopNavtex();
-  if (tab !== 'wspr' && wsprState.running) stopWspr();
-  if (tab !== 'ft8' && ft8State.running) stopFt8();
-  if (tab !== 'aprs' && aprsState.running) stopAprs();
-  if (tab !== 'sstv' && sstvState.running) stopSstv();
-  if (tab !== 'wefax' && wefaxState.running) stopWefax();
+  /* 收藏页允许当前解码继续在后台运行 */
+  if (tab !== 'fav') {
+    if (tab !== 'cw' && cwState.running) stopCw();
+    if (tab !== 'rtty' && rttyState.running) stopRtty();
+    if (tab !== 'psk' && pskState.running) stopPsk();
+    if (tab !== 'navtex' && navtexState.running) stopNavtex();
+    if (tab !== 'wspr' && wsprState.running) stopWspr();
+    if (tab !== 'ft8' && ft8State.running) stopFt8();
+    if (tab !== 'aprs' && aprsState.running) stopAprs();
+    if (tab !== 'sstv' && sstvState.running) stopSstv();
+    if (tab !== 'wefax' && wefaxState.running) stopWefax();
+  }
   decodeTab = tab;
   $('cwDecodePanel').style.display = tab === 'cw' ? '' : 'none';
   $('rttyDecodePanel').style.display = tab === 'rtty' ? '' : 'none';
@@ -11822,6 +12827,7 @@ function switchDecodeTab(tab) {
   $('aprsDecodePanel').style.display = tab === 'aprs' ? '' : 'none';
   $('sstvDecodePanel').style.display = tab === 'sstv' ? '' : 'none';
   $('wefaxDecodePanel').style.display = tab === 'wefax' ? '' : 'none';
+  $('favDecodePanel').style.display = tab === 'fav' ? '' : 'none';
   $('btnTabCw').classList.toggle('active', tab === 'cw');
   $('btnTabRtty').classList.toggle('active', tab === 'rtty');
   $('btnTabPsk').classList.toggle('active', tab === 'psk');
@@ -11831,6 +12837,8 @@ function switchDecodeTab(tab) {
   $('btnTabAprs').classList.toggle('active', tab === 'aprs');
   $('btnTabSstv').classList.toggle('active', tab === 'sstv');
   $('btnTabWefax').classList.toggle('active', tab === 'wefax');
+  $('btnTabFav').classList.toggle('active', tab === 'fav');
+  if (tab === 'fav') favRender();
   if (tab === 'aprs' && aprsCurrentView === 'map') {
     aprsEnsureMap();
     setTimeout(() => {
@@ -12071,6 +13079,11 @@ $('wfCanvas').addEventListener('pointerleave', () => {
 $('wfFftSelect').addEventListener('change', wfApplyControls);
 $('wfRangeSelect').addEventListener('change', wfApplyControls);
 $('wfGain').addEventListener('input', wfApplyControls);
+
+favLoad();
+favBindEvents();
+favRender();
+setTimeout(() => { try { favRefreshStationStars(); } catch (_) {} }, 0);
 
 bindEvents();
 updateBottomSplitHeight();
