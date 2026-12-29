@@ -922,7 +922,7 @@
             <input id="favImportFile" type="file" accept=".json,application/json" style="display:none">
             <span id="favStatus" class="hint" style="white-space:nowrap">0 条收藏</span>
           </div>
-          <div class="hint" style="margin-top:2px">点击收藏可恢复调谐；纯音频模式下仅填入频率，需手动调收音机。收藏保存在本机浏览器中。</div>
+          <div class="hint" style="margin-top:2px">双击收藏或点击“调谐”按钮可恢复调谐；纯音频模式下仅填入频率，需手动调收音机。收藏保存在本机浏览器中。</div>
           <div id="favList" class="fav-list"></div>
         </div>
       </div>
@@ -1314,7 +1314,7 @@ const I18N_EN_EXACT = {
   '收藏夹': 'Favorites',
   '收藏当前': 'Favorite Current',
   '保存频率、模式、带宽等设置': 'Saves frequency, mode, bandwidth and other settings',
-  '点击收藏可恢复调谐；纯音频模式下仅填入频率，需手动调收音机。收藏保存在本机浏览器中。': 'Click a favorite to recall tuning; in audio-only mode the frequency is only filled in for manual tuning. Favorites are stored in this browser.',
+  '双击收藏或点击“调谐”按钮可恢复调谐；纯音频模式下仅填入频率，需手动调收音机。收藏保存在本机浏览器中。': 'Double-click a favorite or click the Tune button to recall tuning; in audio-only mode the frequency is only filled in for manual tuning. Favorites are stored in this browser.',
   '搜索呼号 / 名称 / 频率 / 标签': 'Search callsign / name / frequency / tags',
   '导出JSON': 'Export JSON',
   '导出CSV': 'Export CSV',
@@ -4684,7 +4684,10 @@ function favRender() {
     const row = document.createElement('div');
     row.className = 'fav-item';
     row.title = `${favCategoryName(it.kind)} · ${favSnapshotText(it)}${it.note ? ' · ' + it.note : ''}`;
-    row.addEventListener('click', () => favRestore(it.id));
+    row.addEventListener('dblclick', (e) => {
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      favRestore(it.id);
+    });
 
     const star = document.createElement('button');
     star.type = 'button';
