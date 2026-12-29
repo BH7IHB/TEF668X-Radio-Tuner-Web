@@ -278,7 +278,7 @@
   <button id="btnDisconnect" disabled>断开</button>
   <button id="btnDfu" disabled>进入 DFU</button>
   <button id="btnOpenFlash">刷写固件</button>
-  <button id="btnOpenAudio">音频输出</button>
+  <button id="btnOpenAudio">音频设备</button>
   <span><span id="statusDot" class="status-dot"></span><span id="statusText" class="status-text">未连接</span></span>
   <span class="pill" id="deviceInfo">115200 8N1</span>
   <span class="rec-title" style="margin-left:8px">录音</span>
@@ -562,7 +562,7 @@
             <input id="cwTone" type="number" min="300" max="1500" step="10" value="700" style="width:70px">
             <label style="min-width:auto"><input type="checkbox" id="cwAfc" checked> AFC</label>
             <button id="btnCwClear" class="small">清空</button>
-            <span id="cwStatus" class="hint" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">未启动。请先在“音频输出”选择 TEF668X Audio，并用USB模式调出 CW 信号。</span>
+            <span id="cwStatus" class="hint" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">未启动。请先在“音频设备”选择接收机音频输入，并用 USB 模式调出 CW 信号。</span>
           </div>
           <div class="row" style="gap:6px">
             <label style="min-width:auto"><input type="checkbox" id="cwHighlight" checked> 呼号高亮</label>
@@ -849,7 +849,7 @@
     </div>
 
     <div class="footer-note">
-      Web Serial 需要 Chrome / Edge，并通过 http://localhost 打开。音频由 TEF668X Audio 直接输出，本页面只负责串口控制。
+      Web Serial 需要 Chrome / Edge，并通过 http://localhost 打开。接收机音频可通过 USB 声卡、线路输入或麦克风输入电脑。
     </div>
   </div>
 </main>
@@ -877,9 +877,9 @@
 
 <div id="audioModal" class="modal hidden">
   <div class="modal-box wide">
-    <h2>音频输出（TEF668X Audio）</h2>
+    <h2>音频设备（输入 / 输出）</h2>
     <div class="hint" style="margin-bottom:10px">
-      选择 TEF668X Audio 输入和音频输出后点击“开始播放”。<br>
+      选择接收机音频输入（线路输入 / 麦克风 / USB 声卡）和电脑音频输出，然后点击“开始播放”。<br>
       录音控制位于页面顶部，停止录音后会自动编码并下载 MP3。<br>
       需通过 http://localhost 使用 Chrome/Edge；首次使用会请求麦克风权限。
     </div>
@@ -900,7 +900,7 @@
       <input id="monitorVolSlider" type="range" min="0" max="100" value="80" style="flex:1">
       <span id="monitorVolValue" class="mono" style="width:34px;text-align:right">80</span>
     </div>
-    <div id="audioStatus" class="hint" style="min-height:36px">未开始音频。请选择 TEF668X Audio 输入和音频输出，点击“开始播放”。</div>
+    <div id="audioStatus" class="hint" style="min-height:36px">未开始音频。请选择接收机音频输入和电脑音频输出，点击“开始播放”。</div>
     <div class="modal-actions">
       <button id="btnAudioClose">关闭</button>
     </div>
@@ -1008,8 +1008,9 @@ const I18N_EN_EXACT = {
   '断开': 'Disconnect',
   '进入 DFU': 'Enter DFU',
   '刷写固件': 'Flash Firmware',
+  '音频设备': 'Audio Device',
   '音频输出': 'Audio Output',
-  '音频输出（TEF668X Audio）': 'Audio Output (TEF668X Audio)',
+  '音频设备（输入 / 输出）': 'Audio Devices (Input / Output)',
   '音频输入': 'Audio Input',
   '播放音量': 'Playback Volume',
   '开始播放': 'Start Playback',
@@ -1020,10 +1021,10 @@ const I18N_EN_EXACT = {
   '停止录音': 'Stop Rec',
   '停止录音后自动保存并下载 MP3。': 'Stops recording, then saves and downloads MP3.',
   '录音控制位于页面顶部，停止录音后会自动编码并下载 MP3。': 'Recording controls are at the top of the page. MP3 encoding and download start after stopping.',
-  '未开始音频。请选择 TEF668X Audio 输入和音频输出，点击“开始播放”。': 'Audio not started. Select TEF668X Audio input and output, then click "Start Playback".',
-  '选择 TEF668X Audio 输入和音频输出后点击“开始播放”。': 'Select TEF668X Audio input and output, then click "Start Playback".',
+  '未开始音频。请选择接收机音频输入和电脑音频输出，点击“开始播放”。': 'Audio not started. Select the receiver audio input and PC audio output, then click "Start Playback".',
+  '选择接收机音频输入（线路输入 / 麦克风 / USB 声卡）和电脑音频输出，然后点击“开始播放”。': 'Select the receiver audio input (line-in / microphone / USB sound card) and PC audio output, then click "Start Playback".',
   '需通过 http://localhost 使用 Chrome/Edge；首次使用会请求麦克风权限。': 'Use Chrome/Edge via http://localhost; microphone permission is requested on first use.',
-  'Web Serial 需要 Chrome / Edge，并通过 http://localhost 打开。音频由 TEF668X Audio 直接输出，本页面只负责串口控制。': 'Web Serial requires Chrome/Edge opened via http://localhost. Audio is output directly by TEF668X Audio; this page only handles serial control.',
+  'Web Serial 需要 Chrome / Edge，并通过 http://localhost 打开。接收机音频可通过 USB 声卡、线路输入或麦克风输入电脑。': 'Web Serial requires Chrome/Edge via http://localhost. Receiver audio can be fed to the PC via USB sound card, line-in or microphone.',
   '模式': 'Mode',
   '天线 Z': 'Antenna Z',
   '频率 / 调谐': 'Frequency / Tuning',
@@ -1141,7 +1142,7 @@ const I18N_EN_EXACT = {
   '未启动。FT8 在 15 秒 UTC 时隙边界开始，自动等待下一时隙。': 'Not started. FT8 starts on 15-second UTC slot boundaries and waits for the next slot.',
   '未启动。PSK31 请用 USB/LSB 接收，常见音频音调 1000 Hz。': 'Not started. Receive PSK31 in USB/LSB; common audio tone 1000 Hz.',
   '未启动。RTTY 请用 USB/LSB 或 NFM 接收，常见 Mark 2125 / Space 2295 Hz。': 'Not started. Receive RTTY in USB/LSB or NFM; common Mark 2125 / Space 2295 Hz.',
-  '未启动。请先在“音频输出”选择 TEF668X Audio，并用USB模式调出 CW 信号。': 'Not started. Select TEF668X Audio in Audio Output and tune a CW signal in USB mode.',
+  '未启动。请先在“音频设备”选择接收机音频输入，并用 USB 模式调出 CW 信号。': 'Not started. Select the receiver audio input in Audio Devices and tune a CW signal in USB mode.',
   '保存 PNG': 'Save PNG',
   '图库': 'Gallery',
   '亮度': 'Brightness',
@@ -3008,7 +3009,17 @@ async function refreshAudioDevices(preserve = true) {
         o.textContent = d.label || `音频输入设备 ${i + 1}`;
         sel.appendChild(o);
       });
-      if (old && inputs.some((d) => d.deviceId === old)) sel.value = old;
+      let saved = '';
+      try { saved = localStorage.getItem('fmDxAudioInputId') || ''; } catch (_) {}
+      let chosen = '';
+      if (old && inputs.some((d) => d.deviceId === old)) chosen = old;
+      if (!chosen && saved && inputs.some((d) => d.deviceId === saved)) chosen = saved;
+      if (!chosen) {
+        const prefer = inputs.find((d) => /TEF668X|USB Audio|Line In|线路输入|Stereo Mix|立体声混音/i.test(d.label || ''));
+        if (prefer) chosen = prefer.deviceId;
+      }
+      if (!chosen) chosen = inputs[0].deviceId;
+      if (chosen) sel.value = chosen;
     }
 
     selOut.innerHTML = '';
@@ -3026,7 +3037,7 @@ async function refreshAudioDevices(preserve = true) {
     audioState.outputDeviceId = selOut.value;
 
     if (!inputs.length) {
-      setAudioStatus('未发现音频输入设备，请确认 TEF668X Audio 已连接。');
+      setAudioStatus('未发现音频输入设备，请确认接收机音频线已连接到电脑。');
     } else {
       setAudioStatus(`输入设备 ${inputs.length} 个，音频输出 ${outputs.length} 个。选择后点击“开始播放”。`);
     }
@@ -3291,6 +3302,9 @@ $('audioModal').addEventListener('click', (e) => {
 });
 $('btnAudioRefresh').addEventListener('click', () => refreshAudioDevices(true));
 $('btnAudioRefreshOut').addEventListener('click', () => refreshAudioDevices(true));
+$('audioDeviceSelect').addEventListener('change', () => {
+  try { localStorage.setItem('fmDxAudioInputId', $('audioDeviceSelect').value); } catch (_) {}
+});
 $('audioOutputSelect').addEventListener('change', applyOutputDevice);
 $('btnAudioStart').addEventListener('click', startAudio);
 $('btnAudioStop').addEventListener('click', stopAudio);

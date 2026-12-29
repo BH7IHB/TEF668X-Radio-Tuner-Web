@@ -1,8 +1,8 @@
 ﻿# TEF668X Radio Tuner Web Console
 
-TEF668X Radio Tuner 的网页上位机，用于通过串口控制 TEF668X 接收机，并在浏览器中播放、录制和分析 `TEF668X Audio` USB 声卡的音频。
+TEF668X Radio Tuner 的网页上位机，用于通过串口控制 TEF668X 接收机，并在浏览器中播放、录制和分析接收机音频。音频输入不限于 `TEF668X Audio` USB 声卡，也支持普通 TEF6686 收音机的 3.5mm 线路输出 / 耳机口接入电脑线路输入或麦克风。
 
-Web Console for the TEF668X Radio Tuner: serial control in Chrome/Edge, with audio playback, recording, spectrum analysis and digital-mode decoding in the browser.
+Web Console for the TEF668X Radio Tuner: serial control in Chrome/Edge, with audio playback, recording, spectrum analysis and digital-mode decoding in the browser. Audio input can come from a `TEF668X Audio` USB sound card, any USB audio interface, or a regular TEF6686 radio's line-out/headphone jack connected to PC line-in or microphone.
 
 ## 界面预览 / Screenshot
 
@@ -12,7 +12,7 @@ Web Console for the TEF668X Radio Tuner: serial control in Chrome/Edge, with aud
 
 - Web Serial 串口控制：频率、模式（FM / AM / USB / LSB / NFM / SAM）、带宽、音量、AGC、去加重、校准 PPM、天线切换
 - 扫频与频点图，支持点击曲线或峰值直接调谐
-- 音频输出设备选择、播放、录音、MP3 导出
+- 音频输入 / 输出设备选择、播放、录音、MP3 导出
 - 音频频谱与瀑布图，支持 FT8/WSPR 时隙标记和解码结果叠加
 - 解码模式：
   - CW
@@ -36,8 +36,8 @@ Web Console for the TEF668X Radio Tuner: serial control in Chrome/Edge, with aud
 - Windows + Chrome 或 Edge（桌面版）
 - 通过 `http://localhost` 访问，Web Serial、麦克风和 WebUSB 才能工作
 - Python 3（仅用于启动本地静态 HTTP 服务）
-- 兼容 TEF668X Radio Tuner 固件的接收机
-- USB 声卡 `TEF668X Audio`
+- 任意可用音频输入：`TEF668X Audio` USB 声卡、普通 USB 声卡、3.5mm 线路输入或麦克风输入
+- 串口控制需要兼容 TEF668X Radio Tuner 固件的接收机；普通 TEF6686 收音机没有兼容串口时，仍可使用音频播放、频谱、瀑布图、录音和解码功能
 
 > 本仓库只包含网页上位机，不包含 STM32 固件源码。
 
@@ -61,11 +61,11 @@ http://localhost:8000/index.html
 
 ## 使用步骤 / Quick Start
 
-1. 接收机通过 USB 连接电脑，确认系统识别到 `TEF668X Audio`
+1. 将接收机音频输出连接到电脑：可用 `TEF668X Audio` USB 声卡、普通 USB 声卡，或普通 TEF6686 收音机的 3.5mm 线路/耳机输出接到电脑 `Line In` / 麦克风输入
 2. 用 Chrome / Edge 打开网页
-3. 点击“连接串口”，选择 TEF668X 串口
-4. 点击“音频输出”，选择 `TEF668X Audio` 输入和系统输出设备，点击“开始播放”
-5. 在左侧选择模式和频率
+3. 需要串口控制时点击“连接串口”，选择 TEF668X 串口；普通收音机可跳过这一步直接使用音频功能
+4. 点击“音频设备”，选择接收机对应的音频输入设备和电脑音频输出设备，点击“开始播放”
+5. 需要串口控制时，在左侧选择模式和频率；普通收音机直接在收音机上调谐
 6. 在右下角“解码”面板选择需要的解码模式
 
 解码建议：
