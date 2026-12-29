@@ -83,7 +83,9 @@ web-host/
 ├── lame.min.js         MP3 编码库
 ├── leaflet/            地图显示库
 ├── ft8/                FT8 解码 WASM 模块
-└── DOC_频率支持与通信协议.md   串口通信协议与频率支持说明
+├── DOC_频率支持与通信协议.md   串口通信协议与频率支持说明
+├── LICENSE             GPL-3.0 许可证
+└── THIRD_PARTY_NOTICES.md      第三方组件许可说明
 ```
 
 ## 第三方组件 / Third-party
@@ -98,4 +100,6 @@ web-host/
 
 ## 许可 / License
 
-发布到 GitHub 前请自行选择并添加 `LICENSE` 文件。
+本项目采用 **GNU General Public License v3.0 (GPL-3.0)** 开源，详见 [LICENSE](LICENSE)。
+
+第三方组件的版权与许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，它们保留各自原有许可。
