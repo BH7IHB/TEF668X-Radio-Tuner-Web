@@ -257,9 +257,11 @@
   .bottom-split .panel:first-child {
     min-height: 0;
   }
-  #cwDecodePanel, #rttyDecodePanel, #pskDecodePanel, #navtexDecodePanel, #wsprDecodePanel, #ft8DecodePanel, #aprsDecodePanel, #sstvDecodePanel, #wefaxDecodePanel, #waterfallDecodePanel, #logDecodePanel, #favDecodePanel {
+  #cwDecodePanel, #rttyDecodePanel, #pskDecodePanel, #navtexDecodePanel, #wsprDecodePanel, #ft8DecodePanel, #aprsDecodePanel, #sstvDecodePanel, #wefaxDecodePanel, #waterfallDecodePanel, #scopeDecodePanel, #logDecodePanel, #favDecodePanel {
     flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
   }
+  .scope-view { flex: 1; min-height: 0; margin-top: 6px; background: #05080b; border: 1px solid var(--border); border-radius: 6px; position: relative; overflow: hidden; }
+  #scopeCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .fav-list {
     flex: 1; min-height: 0; overflow-y: auto; margin-top: 6px;
     background: #0b1015; border: 1px solid var(--border); border-radius: 6px;
@@ -574,6 +576,7 @@
         <div class="decode-tabs">
           <h2>监视</h2>
           <button id="btnLeftTabWf" class="small active">音频频谱</button>
+          <button id="btnLeftTabScope" class="small">音频示波器</button>
           <button id="btnLeftTabLog" class="small">通信日志</button>
         </div>
         <div id="waterfallDecodePanel">
@@ -605,7 +608,40 @@
             <span id="wfStatus" class="hint" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">未启动。显示音频频谱与瀑布图。</span>
           </div>
           <div class="sstv-view" style="background:#05080b">
-            <canvas id="wfCanvas" width="800" height="260"></canvas>
+            <canvas id="wfCanvas" width="800" height="260" title="鼠标滚轮调整 FFT 点数"></canvas>
+          </div>
+        </div>
+        <div id="scopeDecodePanel" style="display:none">
+          <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap;overflow-x:auto">
+            <button id="btnScopeStart" class="primary small">打开频谱</button>
+            <button id="btnScopeStop" class="small" disabled>停止频谱</button>
+            <label style="min-width:auto">窗口</label>
+            <select id="scopeWindowSelect">
+              <option value="512">512 点</option>
+              <option value="1024" selected>1024 点</option>
+              <option value="2048">2048 点</option>
+              <option value="4096">4096 点</option>
+            </select>
+            <label style="min-width:auto">触发</label>
+            <select id="scopeTriggerSelect">
+              <option value="rise" selected>上升沿</option>
+              <option value="fall">下降沿</option>
+              <option value="off">关闭</option>
+            </select>
+            <label style="min-width:auto">幅度</label>
+            <select id="scopeGainSelect">
+              <option value="auto" selected>自动</option>
+              <option value="1">1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+              <option value="0.5">0.5×</option>
+            </select>
+          </div>
+          <div class="row" style="gap:6px">
+            <span id="scopeStatus" class="hint" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">音频频谱未启动，请先打开音频频谱。</span>
+          </div>
+          <div class="scope-view">
+            <canvas id="scopeCanvas" title="鼠标滚轮调整窗口点数"></canvas>
           </div>
         </div>
         <div id="logDecodePanel" style="display:none">
@@ -1288,11 +1324,34 @@ const I18N_EN_EXACT = {
   '点击曲线/峰值可调谐（频率按调谐步进取整）': 'Click curve/peak to tune (frequency rounded to tuning step)',
   '监视': 'Monitor',
   '音频频谱': 'Audio Spectrum',
+  '音频示波器': 'Audio Scope',
   '通信日志': 'Comm Log',
   '开始': 'Start',
   '停止': 'Stop',
   '范围': 'Range',
   '增益': 'Gain',
+  '鼠标滚轮调整 FFT 点数': 'Mouse wheel adjusts FFT size',
+  '鼠标滚轮调整窗口点数': 'Mouse wheel adjusts window points',
+  '窗口': 'Window',
+  '触发': 'Trigger',
+  '幅度': 'Scale',
+  '自动': 'Auto',
+  '上升沿': 'Rising Edge',
+  '下降沿': 'Falling Edge',
+  '512 点': '512 pts',
+  '1024 点': '1024 pts',
+  '2048 点': '2048 pts',
+  '4096 点': '4096 pts',
+  '打开频谱': 'Open Spectrum',
+  '停止频谱': 'Stop Spectrum',
+  '请打开音频频谱': 'Open Audio Spectrum',
+  '音频频谱未启动，请先打开音频频谱。': 'Audio Spectrum is not started. Open Audio Spectrum first.',
+  '正在打开音频频谱...': 'Opening Audio Spectrum...',
+  '打开音频频谱失败，请检查音频输入设备和浏览器权限。': 'Failed to open Audio Spectrum. Check the audio input device and browser permissions.',
+  '音频频谱已停止，请重新打开音频频谱。': 'Audio Spectrum stopped. Open Audio Spectrum again.',
+  '音频频谱已启动，等待音频数据...': 'Audio Spectrum started. Waiting for audio data...',
+  '等待音频数据...': 'Waiting for audio data...',
+  '音频频谱已停止': 'Audio Spectrum stopped',
   'FT8 时隙': 'FT8 Slots',
   'WSPR 时隙': 'WSPR Slots',
   '解码叠加': 'Decode Overlay',
@@ -1612,6 +1671,15 @@ const I18N_EN_PHRASES = [
   ['自动模式', 'Auto mode'],
   ['手动模式', 'Manual mode'],
   ['清晰', 'clear'],
+  ['触发关', 'Trigger off'],
+  ['上升沿', 'Rising edge'],
+  ['下降沿', 'Falling edge'],
+  ['幅度 自动', 'Scale Auto'],
+  ['幅度 ', 'Scale '],
+  [' 点 / ', ' pts / '],
+  ['打开音频输入失败: ', 'Failed to open audio input: '],
+  [' · 输入接近满幅，请降低输入音量', ' · Input near full scale, lower input volume'],
+  [' · 显示超出范围，请降低幅度', ' · Trace exceeds display, lower Scale'],
 ];
 
 I18N_EN_PHRASES.sort((a, b) => b[0].length - a[0].length);
@@ -12344,9 +12412,10 @@ function stopAprs() {
 
 // ---------- 音频频谱瀑布图 ----------
 const WATERFALL_BLOCK = 2048;
-const WF_RING_SIZE = 4096;
+const WF_RING_SIZE = 8192;
 const wfState = {
   running: false,
+  starting: false,
   ctx: null,
   stream: null,
   source: null,
@@ -12969,10 +13038,10 @@ function wfReadControls() {
 }
 
 async function startWaterfall() {
-  if (wfState.running) return;
+  if (wfState.running || wfState.starting) return wfState.running;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     alert('当前浏览器不支持音频采集，请使用 Chrome/Edge 并通过 http://localhost 打开。');
-    return;
+    return false;
   }
   const devSel = $('audioDeviceSelect');
   const deviceId = devSel ? devSel.value : '';
@@ -12984,6 +13053,9 @@ async function startWaterfall() {
   };
   if (deviceId) constraints.deviceId = { exact: deviceId };
 
+  wfState.starting = true;
+  $('btnWfStart').disabled = true;
+  try { scopeUpdateUI(); } catch (_) {}
   let stream = null;
   let ctx = null;
   try {
@@ -13030,12 +13102,20 @@ async function startWaterfall() {
     st.running = true;
     $('btnWfStart').disabled = true;
     $('btnWfStop').disabled = false;
+    try { scopeNotifyWfStarted(); } catch (_) {}
     wfSetStatus(`音频频谱运行中 · ${Math.round(st.sampleRate / 1000)} kHz · FFT ${st.fftSize} · 0–${(st.maxFreq / 1000).toFixed(0)} kHz`);
     log('sys', '音频频谱已启动');
+    return true;
   } catch (e) {
     try { if (ctx) ctx.close(); } catch (_) {}
     try { if (stream) stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
     wfSetStatus('打开音频失败: ' + (e && e.message ? e.message : String(e)));
+    return false;
+  } finally {
+    wfState.starting = false;
+    $('btnWfStart').disabled = wfState.running;
+    $('btnWfStop').disabled = !wfState.running;
+    try { scopeUpdateUI(); } catch (_) {}
   }
 }
 
@@ -13056,6 +13136,7 @@ function stopWaterfall() {
   st.zeroGain = null;
   $('btnWfStart').disabled = false;
   $('btnWfStop').disabled = true;
+  try { scopeNotifyWfStopped(); } catch (_) {}
   resetAudioMeter();
   wfSetStatus('已停止。');
   log('sys', '音频频谱已停止');
@@ -13075,6 +13156,296 @@ function wfApplyControls() {
     wfBuildFft();
   }
   wfSetStatus(`音频频谱运行中 · ${Math.round(st.sampleRate / 1000)} kHz · FFT ${st.fftSize} · 0–${(st.maxFreq / 1000).toFixed(0)} kHz`);
+}
+
+// ---------- 音频示波器 ----------
+const SCOPE_RING_SIZE = 8192;
+const SCOPE_AUTO_FILL = 0.85;
+const scopeState = {
+  active: false,
+  buf: new Float32Array(SCOPE_RING_SIZE),
+  windowSize: 1024,
+  trigger: 'rise',
+  gainMode: 'auto',
+  raf: 0,
+  lastStatusMs: 0,
+};
+
+function scopeSetStatus(text) {
+  const el = $('scopeStatus');
+  if (el) el.textContent = text;
+}
+
+function scopeUpdateUI() {
+  const start = $('btnScopeStart');
+  const stop = $('btnScopeStop');
+  if (start) start.disabled = wfState.running || wfState.starting;
+  if (stop) stop.disabled = !wfState.running;
+}
+
+function scopeReadControls() {
+  const st = scopeState;
+  st.windowSize = parseInt($('scopeWindowSelect') ? $('scopeWindowSelect').value : '1024', 10) || 1024;
+  st.trigger = $('scopeTriggerSelect') ? $('scopeTriggerSelect').value : 'rise';
+  st.gainMode = $('scopeGainSelect') ? $('scopeGainSelect').value : 'auto';
+}
+
+function scopeStopLoop() {
+  if (scopeState.raf) {
+    cancelAnimationFrame(scopeState.raf);
+    scopeState.raf = 0;
+  }
+}
+
+function scopeStartLoop() {
+  scopeStopLoop();
+  scopeState.lastStatusMs = 0;
+  scopeState.raf = requestAnimationFrame(scopeTick);
+}
+
+function scopeSnapshot() {
+  const st = scopeState;
+  if (!wfState.running) return null;
+  const ring = wfState.ring;
+  const avail = Math.min(wfState.ringFilled, ring.length);
+  if (avail < 2) return null;
+  const start = (wfState.ringPos - avail + ring.length) % ring.length;
+  const buf = st.buf;
+  for (let i = 0; i < avail; i++) buf[i] = ring[(start + i) % ring.length];
+  return { buf, avail, sampleRate: wfState.sampleRate };
+}
+
+function scopeDrawIdle(message) {
+  const canvas = $('scopeCanvas');
+  if (!canvas || !canvas.clientWidth || !canvas.clientHeight) return;
+  const dpr = window.devicePixelRatio || 1;
+  const cw = canvas.clientWidth;
+  const ch = canvas.clientHeight;
+  if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#05080b';
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.strokeStyle = '#15212c';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) {
+    const x = Math.round(cw * i / 10) + 0.5;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke();
+  }
+  for (let i = 0; i <= 8; i++) {
+    const y = Math.round(ch * i / 8) + 0.5;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
+  }
+  ctx.strokeStyle = '#26394a';
+  const mid = Math.round(ch / 2) + 0.5;
+  ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(cw, mid); ctx.stroke();
+  if (message) {
+    ctx.fillStyle = '#6f8394';
+    ctx.font = '12px "Segoe UI", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = typeof i18nTranslateString === 'function' ? i18nTranslateString(message) : message;
+    ctx.fillText(label, cw / 2, ch / 2);
+  }
+}
+
+function scopeDraw() {
+  const st = scopeState;
+  const canvas = $('scopeCanvas');
+  if (!canvas || !canvas.clientWidth || !canvas.clientHeight) return;
+  const dpr = window.devicePixelRatio || 1;
+  const cw = canvas.clientWidth;
+  const ch = canvas.clientHeight;
+  if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const snap = scopeSnapshot();
+  if (!snap) {
+    if (st.active) {
+      scopeDrawIdle('等待音频数据...');
+      scopeSetStatus('音频频谱已启动，等待音频数据...');
+    } else {
+      scopeDrawIdle('请打开音频频谱');
+    }
+    return;
+  }
+
+  const { buf, avail, sampleRate } = snap;
+  const win = Math.max(128, Math.min(SCOPE_RING_SIZE, st.windowSize | 0));
+  const n = Math.min(win, avail);
+  let start = Math.max(0, avail - n);
+  let triggered = false;
+  if (st.trigger !== 'off' && avail > n + 2) {
+    const maxStart = avail - n;
+    for (let i = maxStart; i >= 1; i--) {
+      const hit = st.trigger === 'rise'
+        ? (buf[i - 1] <= 0 && buf[i] > 0)
+        : (buf[i - 1] >= 0 && buf[i] < 0);
+      if (hit) { start = i; triggered = true; break; }
+    }
+  }
+  start = Math.max(0, Math.min(avail - n, start));
+
+  let peak = 0;
+  let sumSq = 0;
+  for (let i = 0; i < n; i++) {
+    const s = buf[start + i];
+    const a = Math.abs(s);
+    if (a > peak) peak = a;
+    sumSq += s * s;
+  }
+  const rms = Math.sqrt(sumSq / Math.max(1, n));
+  const isAuto = st.gainMode === 'auto';
+  const scale = isAuto
+    ? (peak > 0.0005 ? SCOPE_AUTO_FILL / peak : 1)
+    : (parseFloat(st.gainMode) || 1);
+  const inputHot = peak >= 0.995;
+  const displayOver = !isAuto && peak * scale > 1.02;
+  const clipped = inputHot || displayOver;
+
+  ctx.fillStyle = '#05080b';
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.strokeStyle = '#15212c';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) {
+    const x = Math.round(cw * i / 10) + 0.5;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke();
+  }
+  for (let i = 0; i <= 8; i++) {
+    const y = Math.round(ch * i / 8) + 0.5;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
+  }
+  const mid = (ch - 1) / 2;
+  ctx.strokeStyle = '#26394a';
+  ctx.beginPath();
+  ctx.moveTo(0, Math.round(mid) + 0.5);
+  ctx.lineTo(cw, Math.round(mid) + 0.5);
+  ctx.stroke();
+
+  const half = Math.max(2, (ch - 1) * 0.45);
+  ctx.strokeStyle = clipped ? '#ff5d5d' : '#3ddc84';
+  ctx.lineWidth = 1.25;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  const xSpan = Math.max(1, cw - 1);
+  const nSpan = Math.max(1, n - 1);
+  for (let i = 0; i < n; i++) {
+    const x = (i * xSpan) / nSpan;
+    const y = mid - buf[start + i] * scale * half;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  if (st.trigger !== 'off') {
+    ctx.fillStyle = triggered ? '#ffd23f' : '#6f8394';
+    ctx.font = '10px Consolas, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(triggered ? 'TRIG' : 'WAIT', 6, 5);
+  }
+  if (clipped) {
+    ctx.fillStyle = '#ff5d5d';
+    ctx.font = 'bold 11px Consolas, monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText('CLIP', cw - 6, 5);
+  }
+
+  const now = performance.now();
+  if (now - st.lastStatusMs >= 200) {
+    st.lastStatusMs = now;
+    const dbPeak = 20 * Math.log10(Math.max(peak, 1e-9));
+    const dbRms = 20 * Math.log10(Math.max(rms, 1e-9));
+    const ms = n / Math.max(1, sampleRate) * 1000;
+    const trigText = st.trigger === 'off' ? '触发关' : (st.trigger === 'rise' ? '上升沿' : '下降沿');
+    const gainText = isAuto ? '自动' : `${st.gainMode}×`;
+    const clipText = inputHot
+      ? ' · 输入接近满幅，请降低输入音量'
+      : (displayOver ? ' · 显示超出范围，请降低幅度' : '');
+    scopeSetStatus(`${(sampleRate / 1000).toFixed(1)} kHz · ${n} 点 / ${ms.toFixed(1)} ms · ${trigText} · 幅度 ${gainText} · Peak ${dbPeak.toFixed(1)} dBFS · RMS ${dbRms.toFixed(1)} dBFS${clipText}`);
+  }
+}
+
+function scopeTick() {
+  const st = scopeState;
+  if (!st.active || leftTab !== 'scope') {
+    st.raf = 0;
+    return;
+  }
+  scopeDraw();
+  st.raf = requestAnimationFrame(scopeTick);
+}
+
+function scopeActivateUsingWf() {
+  const st = scopeState;
+  if (!wfState.running) return;
+  st.active = true;
+  scopeReadControls();
+  scopeUpdateUI();
+  scopeStartLoop();
+  scopeDraw();
+}
+
+async function scopeStartSpectrum() {
+  if (wfState.running) {
+    if (leftTab === 'scope') scopeActivateUsingWf();
+    return;
+  }
+  if (wfState.starting) return;
+  scopeSetStatus('正在打开音频频谱...');
+  scopeDrawIdle('正在打开音频频谱...');
+  scopeUpdateUI();
+  const ok = await startWaterfall();
+  if (leftTab !== 'scope') return;
+  if (!ok && !wfState.running) {
+    scopeUpdateUI();
+    scopeSetStatus('打开音频频谱失败，请检查音频输入设备和浏览器权限。');
+    scopeDrawIdle('请打开音频频谱');
+  }
+}
+
+function scopeStopSpectrum() {
+  if (wfState.running) stopWaterfall();
+}
+
+function scopeNotifyWfStarted() {
+  if (leftTab === 'scope' && wfState.running) scopeActivateUsingWf();
+}
+
+function scopeNotifyWfStopped() {
+  scopeState.active = false;
+  scopeStopLoop();
+  scopeUpdateUI();
+  if (leftTab === 'scope') {
+    scopeSetStatus('音频频谱已停止，请重新打开音频频谱。');
+    scopeDrawIdle('请打开音频频谱');
+  }
+}
+
+function scopeOnTabShown() {
+  scopeReadControls();
+  if (wfState.running) {
+    scopeActivateUsingWf();
+    return;
+  }
+  scopeState.active = false;
+  scopeStopLoop();
+  scopeUpdateUI();
+  if (wfState.starting) {
+    scopeSetStatus('正在打开音频频谱...');
+    scopeDrawIdle('正在打开音频频谱...');
+  } else {
+    scopeSetStatus('音频频谱未启动，请先打开音频频谱。');
+    scopeDrawIdle('请打开音频频谱');
+  }
 }
 
 // ---------- FT8 / WSPR 本机通联地图 ----------
@@ -13685,11 +14056,18 @@ function switchLeftTab(tab) {
   if (tab === leftTab) return;
   leftTab = tab;
   $('waterfallDecodePanel').style.display = tab === 'waterfall' ? '' : 'none';
+  $('scopeDecodePanel').style.display = tab === 'scope' ? '' : 'none';
   $('logDecodePanel').style.display = tab === 'log' ? '' : 'none';
   $('btnLeftTabWf').classList.toggle('active', tab === 'waterfall');
+  $('btnLeftTabScope').classList.toggle('active', tab === 'scope');
   $('btnLeftTabLog').classList.toggle('active', tab === 'log');
   if (tab === 'waterfall' && wfState.running) {
     wfResizeCanvas();
+  }
+  if (tab === 'scope') {
+    try { scopeOnTabShown(); } catch (_) {}
+  } else {
+    try { scopeStopLoop(); } catch (_) {}
   }
 }
 
@@ -13697,7 +14075,41 @@ sstvPopulateModes();
 sstvResetCanvas();
 wefaxInitCanvas();
 $('btnLeftTabWf').addEventListener('click', () => switchLeftTab('waterfall'));
+$('btnLeftTabScope').addEventListener('click', () => switchLeftTab('scope'));
 $('btnLeftTabLog').addEventListener('click', () => switchLeftTab('log'));
+$('btnScopeStart').addEventListener('click', scopeStartSpectrum);
+$('btnScopeStop').addEventListener('click', scopeStopSpectrum);
+['scopeWindowSelect', 'scopeTriggerSelect', 'scopeGainSelect'].forEach((id) => {
+  const el = $(id);
+  if (el) el.addEventListener('change', () => {
+    scopeReadControls();
+    if (scopeState.active && leftTab !== 'scope') return;
+    if (scopeState.active) {
+      scopeState.lastStatusMs = 0;
+      scopeDraw();
+    } else if (leftTab === 'scope') scopeDrawIdle('请打开音频频谱');
+  });
+});
+function bindWheelSelect(el, select) {
+  const sel = $(select);
+  if (!el || !sel) return;
+  let lastStep = 0;
+  el.addEventListener('wheel', (e) => {
+    if (!sel.options || sel.options.length < 2 || !e.deltaY) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (now - lastStep < 80) return;
+    lastStep = now;
+    const dir = e.deltaY < 0 ? 1 : -1;
+    const idx = sel.selectedIndex;
+    const next = Math.max(0, Math.min(sel.options.length - 1, idx + dir));
+    if (next === idx) return;
+    sel.selectedIndex = next;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }, { passive: false });
+}
+bindWheelSelect($('wfCanvas'), 'wfFftSelect');
+bindWheelSelect($('scopeCanvas'), 'scopeWindowSelect');
 $('btnTabCw').addEventListener('click', () => switchDecodeTab('cw'));
 $('btnTabRtty').addEventListener('click', () => switchDecodeTab('rtty'));
 $('btnTabPsk').addEventListener('click', () => switchDecodeTab('psk'));
