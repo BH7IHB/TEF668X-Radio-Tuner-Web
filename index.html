@@ -601,6 +601,7 @@
             <label style="min-width:auto"><input type="checkbox" id="wfMarkFt8"> FT8 时隙</label>
             <label style="min-width:auto"><input type="checkbox" id="wfMarkWspr"> WSPR 时隙</label>
             <label style="min-width:auto"><input type="checkbox" id="wfOverlayDecode"> 解码叠加</label>
+            <label style="min-width:auto"><input type="checkbox" id="wfAutoMax" checked> 自适应最大值</label>
             <span id="wfStatus" class="hint" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">未启动。显示音频频谱与瀑布图。</span>
           </div>
           <div class="sstv-view" style="background:#05080b">
@@ -1295,6 +1296,7 @@ const I18N_EN_EXACT = {
   'FT8 时隙': 'FT8 Slots',
   'WSPR 时隙': 'WSPR Slots',
   '解码叠加': 'Decode Overlay',
+  '自适应最大值': 'Auto Max',
   '未启动。显示音频频谱与瀑布图。': 'Not started. Shows audio spectrum and waterfall.',
   '清空日志': 'Clear Log',
   '暂停日志': 'Pause Log',
@@ -12354,6 +12356,10 @@ const wfState = {
   fftSize: 2048,
   maxFreq: 6000,
   gainDb: 10,
+  autoScale: true,
+  autoRefDb: -40,
+  autoRefReady: false,
+  colDb: null,
   ring: new Float32Array(WF_RING_SIZE),
   ringPos: 0,
   ringFilled: 0,
@@ -12502,6 +12508,7 @@ function wfEnsureBuffers(forceResize) {
     for (let i = 3; i < d.length; i += 4) d[i] = 255;
     st.bufferCtx.putImageData(st.wfImageData, 0, 0);
     if (!st.levels || st.levels.length !== cw) st.levels = new Float32Array(cw);
+    if (!st.colDb || st.colDb.length !== cw) st.colDb = new Float32Array(cw);
   }
   return true;
 }
@@ -12610,7 +12617,12 @@ function wfDrawHoverCursor(ctx, w, specH, wfH, st) {
   ctx.lineTo(x + 4, top);
   ctx.closePath();
   ctx.fill();
-  const text = freq >= 1000 ? `${(freq / 1000).toFixed(3)} kHz` : `${freq.toFixed(0)} Hz`;
+  let text = freq >= 1000 ? `${(freq / 1000).toFixed(3)} kHz` : `${freq.toFixed(0)} Hz`;
+  if (st.colDb && st.colDb.length) {
+    const ci = Math.max(0, Math.min(st.colDb.length - 1, Math.round(hx)));
+    const db = st.colDb[ci];
+    if (Number.isFinite(db)) text += ` · ${db >= 0 ? '+' : ''}${db.toFixed(1)} dB`;
+  }
   ctx.font = 'bold 11px Consolas, monospace';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
@@ -12871,6 +12883,8 @@ function wfProcessFrame() {
     st.rowTimes[0] = Date.now();
   }
 
+  const colDb = st.colDb;
+  let framePeakDb = -Infinity;
   for (let x = 0; x < w; x++) {
     const b0 = Math.floor(x * maxBin / w);
     const b1 = Math.max(b0, Math.floor((x + 1) * maxBin / w));
@@ -12881,7 +12895,28 @@ function wfProcessFrame() {
     }
     const amp = peak * 4 / n;
     const db = 20 * Math.log10(Math.max(amp, 1e-7));
-    let v = (db + st.gainDb + 100) / 100;
+    colDb[x] = db;
+    if (db > framePeakDb) framePeakDb = db;
+  }
+
+  let effGain = st.gainDb;
+  if (st.autoScale) {
+    const floorPeakDb = -40;
+    const peakForRef = Math.max(Number.isFinite(framePeakDb) ? framePeakDb : floorPeakDb, floorPeakDb);
+    if (!st.autoRefReady) {
+      st.autoRefDb = peakForRef;
+      st.autoRefReady = true;
+    } else if (peakForRef > st.autoRefDb) {
+      st.autoRefDb = peakForRef;
+    } else {
+      st.autoRefDb += (peakForRef - st.autoRefDb) * 0.015;
+    }
+    effGain = -st.autoRefDb - 5;
+  }
+
+  for (let x = 0; x < w; x++) {
+    const db = colDb[x];
+    let v = (db + effGain + 100) / 100;
     v = v < 0 ? 0 : (v > 1 ? 1 : v);
     levels[x] = v;
     const c = wfColor(v);
@@ -12928,6 +12963,9 @@ function wfReadControls() {
   st.fftSize = parseInt($('wfFftSelect').value, 10) || 2048;
   st.maxFreq = parseInt($('wfRangeSelect').value, 10) || 6000;
   st.gainDb = parseInt($('wfGain').value, 10) || 0;
+  st.autoScale = $('wfAutoMax') ? !!$('wfAutoMax').checked : true;
+  const gainEl = $('wfGain');
+  if (gainEl) gainEl.disabled = st.autoScale;
 }
 
 async function startWaterfall() {
@@ -12967,6 +13005,8 @@ async function startWaterfall() {
     st.wfImageData = null;
     st.rowTimes = null;
     st.levels = null;
+    st.autoRefDb = -40;
+    st.autoRefReady = false;
     wfReadControls();
     wfBuildFft();
     wfEnsureBuffers();
@@ -13024,7 +13064,12 @@ function stopWaterfall() {
 function wfApplyControls() {
   const st = wfState;
   const oldFft = st.fftSize;
+  const oldAuto = st.autoScale;
   wfReadControls();
+  if (oldAuto !== st.autoScale) {
+    st.autoRefDb = -40;
+    st.autoRefReady = false;
+  }
   if (!st.running) return;
   if (oldFft !== st.fftSize) {
     wfBuildFft();
@@ -13893,6 +13938,8 @@ $('wfCanvas').addEventListener('pointerleave', () => {
 $('wfFftSelect').addEventListener('change', wfApplyControls);
 $('wfRangeSelect').addEventListener('change', wfApplyControls);
 $('wfGain').addEventListener('input', wfApplyControls);
+$('wfAutoMax').addEventListener('change', wfApplyControls);
+wfReadControls();
 
 initMeterHover();
 favLoad();
