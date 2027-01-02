@@ -28,6 +28,7 @@ Web Console for the TEF668X Radio Tuner: control the receiver from Chrome/Edge v
   - APRS 1200 baud AFSK（地图 / 站点列表 / 天气 / 消息 / 轨迹回放）
   - SSTV（VIS 自动识别 / 手动模式）
   - WEFAX（自动倾斜校正 / 定时接收）
+  - 时码 TIME（BPC 68.5 kHz、CHU、WWV/WWVH：连续两帧确认、UTC/北京时间、与系统时钟偏差；只显示不改系统时钟；带离线合成信号自检）
 - 呼号高亮、关键词提示、定时文本保存
 - FT8 / WSPR 本机通联地图（高德 / 高德卫星 / OpenStreetMap）
 - 离线呼号前缀解析（国家/地区、CQ、ITU 分区、大洲）
@@ -65,6 +66,7 @@ Web Console for the TEF668X Radio Tuner: control the receiver from Chrome/Edge v
 - 录音、MP3 导出
 - CW、RTTY、PSK31、NAVTEX、SSTV、WEFAX
 - APRS、FT8、WSPR（按对应模式输出音频时）
+- 时码 TIME（BPC / CHU / WWV / WWVH；快捷调谐按钮在未连接串口时只填入频率，需在收音机上手动调谐；请用 AM 模式接收）
 - 音频电平、SNR
 - 呼号解析、解码日志导出、图库等
 
@@ -123,6 +125,7 @@ http://localhost:8000/index.html
 - **SSTV**：HF 短波用 USB / LSB；FM 对讲机或中继用 NFM
 - **NAVTEX**：USB / LSB，100 baud FSK
 - **FT8 / WSPR**：USB 模式，音频电平保持适中，避免削波
+- **时码 TIME**：AM 模式接收；BPC 68.5 kHz（1 kHz 步进调到 69 kHz 时偏 0.5 kHz 仍可解调；北京时间 05:00–09:00 停机）、CHU 3330 / 7850 / 14670 kHz（需同分钟第 31 秒 B 帧年份）、WWV/WWVH 2500 / 5000 / 10000 / 15000 / 20000 kHz（无校验位，需连续两个整分钟一致）。连续两帧（BPC/CHU）或两分钟（WWV/WWVH）一致后才显示结果；精度受传播与声卡延迟影响，典型约 0.05–0.5 秒，页面不会修改系统时钟。可点击“离线自检”用合成信号验证解码、确认门限、快捷调谐与中英文界面
 
 ### 目录结构
 
@@ -188,6 +191,7 @@ TEF668X Radio Tuner Web Console runs entirely in Chrome/Edge. It supports two wo
   - APRS 1200 baud AFSK (map, station list, weather, messages, track playback)
   - SSTV (auto VIS / manual mode)
   - WEFAX (auto slant correction / scheduled reception)
+  - Time Code TIME (BPC 68.5 kHz, CHU, WWV/WWVH: two-consecutive-frame confirmation, UTC/Beijing time, offset from system clock; display only, system clock untouched; built-in offline synthesized-signal self-test)
 - Callsign highlighting, keyword alerts, timed text saving
 - Local FT8 / WSPR contact map (Amap / Amap Satellite / OpenStreetMap)
 - Offline callsign/DXCC lookup (country, CQ zone, ITU zone, continent)
@@ -223,6 +227,7 @@ Available in audio-only mode:
 - Recording and MP3 export
 - CW, RTTY, PSK31, NAVTEX, SSTV, WEFAX
 - APRS, FT8, WSPR (when the radio provides suitable audio for the mode)
+- Time Code TIME (BPC / CHU / WWV / WWVH; quick-tune buttons only fill the frequency when serial is not connected, so tune the radio manually; receive in AM mode)
 - Audio level / SNR
 - Callsign lookup, decode log export, image gallery
 
@@ -277,6 +282,7 @@ http://localhost:8000/index.html
 - **SSTV**: USB/LSB on HF; NFM for FM handhelds or repeaters
 - **NAVTEX**: USB/LSB, 100 baud FSK
 - **FT8 / WSPR**: USB mode, moderate audio level, avoid clipping
+- **Time Code TIME**: AM mode. BPC 68.5 kHz (69 kHz on a 1 kHz grid is 0.5 kHz off and still decodes; off air 05:00–09:00 Beijing time), CHU 3330 / 7850 / 14670 kHz (needs the Format B year at second 31 of the same minute), WWV/WWVH 2500 / 5000 / 10000 / 15000 / 20000 kHz (no parity; two consecutive full minutes must agree). Results appear only after two consecutive frames (BPC/CHU) or minutes (WWV/WWVH) agree. Accuracy depends on propagation and sound-card latency, typically about 0.05–0.5 s; the system clock is never modified. Use “Offline Self-Test” to verify decoding, confirmation gating, quick tuning and Chinese/English UI with synthesized signals.
 
 ### Third-party components
 
